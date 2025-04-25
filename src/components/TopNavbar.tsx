@@ -35,7 +35,7 @@ const TopNavbar: React.FC<TopNavbarProps> = ({lobster}) => {
   }, []);
 
   return (
-    <nav className="bg-secondary py-4">
+    <nav className="bg-secondary py-4 sticky top-0 z-10">
       <div className="container mx-auto flex items-center justify-center">
         <h1 className={`text-2xl mr-8 ${lobster}`}>PortfolioFlix</h1>
         <div className="carousel-container overflow-hidden w-3/4">
