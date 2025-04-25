@@ -153,7 +153,7 @@ const ProjectsPage = () => {
       <div className="relative">
         <div
           ref={carouselRef}
-          className="carousel flex overflow-x-auto snap-x snap-mandatory space-x-6 py-4 scroll-smooth"
+          className="carousel flex overflow-x-auto snap-x snap-mandatory space-x-6 py-4 scroll-smooth justify-center"
         >
           {projects.map(project => (
             <div
@@ -165,6 +165,12 @@ const ProjectsPage = () => {
                   ? 'opacity-100 scale-105'
                   : 'opacity-50 hover:opacity-75 scale-95'
               )}
+              style={{
+                width: '20%',
+                minWidth: '200px',
+                transform: selectedProjectId === project.id ? 'scale(1.1)' : 'scale(0.95)',
+                opacity: selectedProjectId === project.id ? 1 : 0.8,
+              }}
             >
               <img
                 src={project.imageUrl}
