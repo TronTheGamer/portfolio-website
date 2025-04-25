@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {cn} from '@/lib/utils';
+import anime from 'animejs';
 
 interface Project {
   id: number;
@@ -83,10 +84,8 @@ const ProjectsPage = () => {
     const handleScroll = () => {
       if (!carouselRef.current) return;
       const container = carouselRef.current;
-      const itemWidth = container.offsetWidth / 3; // Adjust based on desired visible items
       const scrollLeft = container.scrollLeft;
 
-      // Find the project closest to the center
       let closestProjectId = selectedProjectId || projects[0]?.id || null;
       let minDistance = Number.MAX_SAFE_INTEGER;
 
@@ -109,9 +108,29 @@ const ProjectsPage = () => {
 
     const carousel = carouselRef.current;
     carousel?.addEventListener('scroll', handleScroll);
-    handleScroll(); // Initial selection
+    handleScroll();
 
     return () => carousel?.removeEventListener('scroll', handleScroll);
+  }, [selectedProjectId]);
+
+  useEffect(() => {
+    if (!carouselRef.current || !selectedProjectId) return;
+
+    const container = carouselRef.current;
+    const selectedElement = document.getElementById(`project-${selectedProjectId}`);
+
+    if (!selectedElement) return;
+
+    const elementLeft = selectedElement.offsetLeft - container.offsetLeft;
+    const elementCenter = elementLeft + selectedElement.offsetWidth / 2;
+    let scrollTo = elementCenter - container.offsetWidth / 2;
+
+    anime({
+      targets: container,
+      scrollLeft: scrollTo,
+      duration: 500,
+      easing: 'easeOutQuad',
+    });
   }, [selectedProjectId]);
 
   return (
@@ -127,10 +146,10 @@ const ProjectsPage = () => {
               key={project.id}
               id={`project-${project.id}`}
               className={cn(
-                'carousel-item snap-start shrink-0 w-64 h-80 rounded-md overflow-hidden shadow-md cursor-pointer transition-opacity duration-300',
+                'carousel-item snap-start shrink-0 w-64 h-80 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300',
                 selectedProjectId === project.id
-                  ? 'opacity-100'
-                  : 'opacity-50 hover:opacity-75'
+                  ? 'opacity-100 scale-105'
+                  : 'opacity-50 hover:opacity-75 scale-95'
               )}
             >
               <img
