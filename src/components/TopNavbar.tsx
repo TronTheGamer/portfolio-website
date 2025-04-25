@@ -12,14 +12,18 @@ const TopNavbar: React.FC<TopNavbarProps> = ({lobster}) => {
     <nav className="bg-secondary py-4 sticky top-0 z-10">
       <div className="container mx-auto flex items-center justify-between">
         <div className="flex items-center">
-          <Image
-            src="/profile.jpg" // Replace with your actual image path
-            alt="Profile"
-            width={40}
-            height={40}
-            className="rounded-full mr-4"
-          />
-          <h1 className={`text-2xl ${lobster}`}>Yaduraj Jagadeesan</h1>
+          <Link href="/">
+            <Image
+              src="/profile.jpg" // Replace with your actual image path
+              alt="Profile"
+              width={40}
+              height={40}
+              className="rounded-full mr-4"
+            />
+          </Link>
+          <Link href="/" className={`text-2xl ${lobster}`}>
+            Yaduraj Jagadeesan
+          </Link>
         </div>
         <div className="flex space-x-8">
           <Link href="/" className="hover:text-accent">
