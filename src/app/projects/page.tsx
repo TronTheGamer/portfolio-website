@@ -167,7 +167,7 @@ const ProjectsPage = () => {
         <div className="relative flex justify-center">
           <div
             ref={carouselRef}
-            className="carousel flex overflow-x-auto snap-x snap-mandatory space-x-6 py-4 scroll-smooth justify-start w-[95%] h-[95svh]"
+            className="carousel flex overflow-x-auto snap-x snap-mandatory space-x-6 py-4 scroll-smooth justify-start w-[95%] h-[95svh] items-center"
           >
             {projects.map(project => (
               <div
