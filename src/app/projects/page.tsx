@@ -133,6 +133,20 @@ const ProjectsPage = () => {
     });
   }, [selectedProjectId]);
 
+  useEffect(() => {
+    const carousel = carouselRef.current;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (!carousel) return;
+      carousel.scrollLeft += e.deltaY;
+    };
+
+    carousel?.addEventListener('wheel', handleWheel, {passive: false});
+
+    return () => carousel?.removeEventListener('wheel', handleWheel);
+  }, []);
+
   return (
     <div className="container mx-auto py-12">
       <h1 className="text-3xl font-bold mb-6 text-center">Projects</h1>
