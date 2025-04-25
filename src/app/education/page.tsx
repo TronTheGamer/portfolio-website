@@ -6,71 +6,71 @@ import anime from 'animejs';
 
 interface EducationItem {
   id: number;
-  title: string;
-  imageUrl: string;
-  description: string;
+  degree: string;
+  college: string;
+  cgpa: string;
 }
 
 const educationItems: EducationItem[] = [
   {
     id: 1,
-    title: 'Education 1',
-    imageUrl: 'https://picsum.photos/400/300',
-    description: 'Description for education 1.',
+    degree: 'Bachelors in Computer Science',
+    college: 'University of Example',
+    cgpa: '3.8',
   },
   {
     id: 2,
-    title: 'Education 2',
-    imageUrl: 'https://picsum.photos/401/300',
-    description: 'Description for education 2.',
+    degree: 'Masters in Data Science',
+    college: 'Tech Institute',
+    cgpa: '4.0',
   },
   {
     id: 3,
-    title: 'Education 3',
-    imageUrl: 'https://picsum.photos/402/300',
-    description: 'Description for education 3.',
+    degree: 'PhD in AI',
+    college: 'Advanced Studies College',
+    cgpa: '3.9',
   },
   {
     id: 4,
-    title: 'Education 4',
-    imageUrl: 'https://picsum.photos/403/300',
-    description: 'Description for education 4.',
+    degree: 'Associate Degree in Programming',
+    college: 'Community College',
+    cgpa: '3.5',
   },
   {
     id: 5,
-    title: 'Education 5',
-    imageUrl: 'https://picsum.photos/404/300',
-    description: 'Description for education 5.',
+    degree: 'Diploma in Software Engineering',
+    college: 'Engineering Institute',
+    cgpa: '3.7',
   },
   {
     id: 6,
-    title: 'Education 6',
-    imageUrl: 'https://picsum.photos/405/300',
-    description: 'Description for education 6.',
+    degree: 'Bachelors in Information Technology',
+    college: 'Global Tech University',
+    cgpa: '3.6',
   },
   {
     id: 7,
-    title: 'Education 7',
-    imageUrl: 'https://picsum.photos/406/300',
-    description: 'Description for education 7.',
+    degree: 'Masters in Cybersecurity',
+    college: 'Cyber Security Academy',
+    cgpa: '3.9',
   },
   {
     id: 8,
-    title: 'Education 8',
-    imageUrl: 'https://picsum.photos/407/300',
-    description: 'Description for education 8.',
+    degree: 'Certificate in Web Development',
+    college: 'Online Learning Platform',
+    cgpa: 'N/A',
   },
   {
     id: 9,
-    title: 'Education 9',
-    imageUrl: 'https://picsum.photos/408/300',
-    description: 'Description for education 9.',
+    degree: 'Bachelors in Electrical Engineering',
+    college: 'Engineering University',
+    cgpa: '3.7',
   },
   {
     id: 10,
-    title: 'Education 10',
-    imageUrl: 'https://picsum.photos/409/300',
-    description: 'Description for education 10.',
+    degree: 'Masters in Business Administration',
+    college: 'Business School',
+    cgpa: '3.8',
   },
 ];
 
@@ -159,7 +159,7 @@ const EducationPage = () => {
               key={item.id}
               id={`education-${item.id}`}
               className={cn(
-                'carousel-item snap-start shrink-0 w-64 h-80 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300',
+                'carousel-item snap-start shrink-0 w-64 h-48 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300 bg-secondary',
                 selectedEducationItemId === item.id
                   ? 'opacity-100 scale-105'
                   : 'opacity-50 hover:opacity-75 scale-95'
@@ -168,19 +168,15 @@ const EducationPage = () => {
                 width: '80%',
                 minWidth: '200px',
                 height: '30%',
-                minHeight: '200px',
+                minHeight: '150px',
                 transform: selectedEducationItemId === item.id ? 'scale(1.05)' : 'scale(0.95)',
                 opacity: selectedEducationItemId === item.id ? 1 : 0.8,
               }}
             >
-              <img
-                src={item.imageUrl}
-                alt={item.title}
-                className="w-full h-48 object-cover"
-              />
               <div className="p-4">
-                <h2 className="text-lg font-semibold mb-2">{item.title}</h2>
-                <p className="text-sm text-gray-400">{item.description}</p>
+                <h2 className="text-lg font-semibold mb-2">{item.degree}</h2>
+                <p className="text-sm text-gray-400">{item.college}</p>
+                <p className="text-sm text-gray-400">CGPA: {item.cgpa}</p>
               </div>
             </div>
           ))}
