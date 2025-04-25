@@ -148,7 +148,7 @@ const EducationPage = () => {
 
   return (
     <div className="container mx-auto py-12">
-      <h1 className="text-3xl font-bold mb-6 text-center">Education</h1>
+      <h1 className="text-3xl lobster font-bold mb-6 text-center">Education</h1>
       <div className="relative flex justify-center">
         <div
           ref={carouselRef}
@@ -183,3 +183,4 @@ const EducationPage = () => {
 };
 
 export default EducationPage;
+

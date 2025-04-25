@@ -149,7 +149,7 @@ const ProjectsPage = () => {
 
   return (
     <div className="container mx-auto py-12">
-      <h1 className="text-3xl font-bold mb-6 text-center">Projects</h1>
+      <h1 className="text-3xl lobster font-bold mb-6 text-center">Projects</h1>
       <div className="relative">
         <div
           ref={carouselRef}
@@ -190,3 +190,4 @@ const ProjectsPage = () => {
 };
 
 export default ProjectsPage;
+
