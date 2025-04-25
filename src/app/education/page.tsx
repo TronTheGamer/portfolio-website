@@ -149,26 +149,22 @@ const EducationPage = () => {
   return (
     <div className="container mx-auto py-12">
       <h1 className="text-3xl font-bold mb-6 text-center">Education</h1>
-      <div className="relative">
+      <div className="relative flex justify-center">
         <div
           ref={carouselRef}
-          className="carousel flex flex-col overflow-y-auto snap-y snap-mandatory space-y-6 py-4 scroll-smooth justify-center h-[500px]"
+          className="carousel flex flex-col overflow-y-auto snap-y snap-mandatory space-y-6 py-4 scroll-smooth justify-center h-[500px] w-64"
         >
           {educationItems.map(item => (
             <div
               key={item.id}
               id={`education-${item.id}`}
               className={cn(
-                'carousel-item snap-start shrink-0 w-64 h-48 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300 bg-secondary',
+                'carousel-item snap-start shrink-0 w-full h-48 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300 bg-secondary',
                 selectedEducationItemId === item.id
                   ? 'opacity-100 scale-105'
                   : 'opacity-50 hover:opacity-75 scale-95'
               )}
               style={{
-                width: '80%',
-                minWidth: '200px',
-                height: '30%',
-                minHeight: '150px',
                 transform: selectedEducationItemId === item.id ? 'scale(1.05)' : 'scale(0.95)',
                 opacity: selectedEducationItemId === item.id ? 1 : 0.8,
               }}
