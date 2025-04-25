@@ -3,6 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {cn} from '@/lib/utils';
 import anime from 'animejs';
+import PortfolioItemModal from "@/components/PortfolioItemModal";
 
 interface Project {
   id: number;
@@ -79,6 +80,18 @@ const ProjectsPage = () => {
     projects[0]?.id || null
   );
   const carouselRef = useRef<HTMLDivElement>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+
+  const openModal = (project: Project) => {
+    setSelectedProject(project);
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setSelectedProject(null);
+    setModalOpen(false);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -148,46 +161,52 @@ const ProjectsPage = () => {
   }, []);
 
   return (
-    <div className="container mx-auto py-12">
-      <h1 className="text-3xl lobster font-bold mb-6 text-center">Projects</h1>
-      <div className="relative">
-        <div
-          ref={carouselRef}
-          className="carousel flex overflow-x-auto snap-x snap-mandatory space-x-6 py-4 scroll-smooth justify-center w-[95%]"
-        >
-          {projects.map(project => (
-            <div
-              key={project.id}
-              id={`project-${project.id}`}
-              className={cn(
-                'carousel-item snap-start shrink-0 w-64 h-80 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300',
-                selectedProjectId === project.id
-                  ? 'opacity-100 scale-105'
-                  : 'opacity-50 hover:opacity-75 scale-95'
-              )}
-              style={{
-                width: '20%',
-                minWidth: '200px',
-                transform: selectedProjectId === project.id ? 'scale(1.1)' : 'scale(0.95)',
-                opacity: selectedProjectId === project.id ? 1 : 0.8,
-              }}
-            >
-              <img
-                src={project.imageUrl}
-                alt={project.title}
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4">
-                <h2 className="text-lg font-semibold mb-2">{project.title}</h2>
-                <p className="text-sm text-gray-400">{project.description}</p>
+    <>
+      <div className="container mx-auto py-12">
+        <h1 className="text-3xl lobster font-bold mb-6 text-center">Projects</h1>
+        <div className="relative flex justify-center">
+          <div
+            ref={carouselRef}
+            className="carousel flex overflow-x-auto snap-x snap-mandatory space-x-6 py-4 scroll-smooth justify-start w-[95%] h-[95svh]"
+          >
+            {projects.map(project => (
+              <div
+                key={project.id}
+                id={`project-${project.id}`}
+                className={cn(
+                  'carousel-item snap-start shrink-0 w-[20%] min-w-[200px] h-64 rounded-md overflow-hidden shadow-md cursor-pointer transition-all duration-300',
+                  selectedProjectId === project.id
+                    ? 'opacity-100 scale-105'
+                    : 'opacity-50 hover:opacity-75 scale-95'
+                )}
+                style={{
+                  transform: selectedProjectId === project.id ? 'scale(1.1)' : 'scale(0.95)',
+                  opacity: selectedProjectId === project.id ? 1 : 0.8,
+                }}
+                onClick={() => openModal(project)}
+              >
+                <img
+                  src={project.imageUrl}
+                  alt={project.title}
+                  className="w-full h-48 object-cover"
+                />
+                <div className="p-4">
+                  <h2 className="text-lg font-semibold mb-2">{project.title}</h2>
+                  <p className="text-sm text-gray-400">{project.description}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+      {selectedProject && (
+        <PortfolioItemModal
+          item={selectedProject}
+          onClose={closeModal}
+        />
+      )}
+    </>
   );
 };
 
 export default ProjectsPage;
-
