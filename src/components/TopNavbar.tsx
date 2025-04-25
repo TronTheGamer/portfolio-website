@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface TopNavbarProps {
   lobster: string;
@@ -10,6 +11,13 @@ const TopNavbar: React.FC<TopNavbarProps> = ({lobster}) => {
   return (
     <nav className="bg-secondary py-4 sticky top-0 z-10">
       <div className="container mx-auto flex items-center justify-center">
+        <Image
+          src="/profile.jpg" // Replace with your actual image path
+          alt="Profile"
+          width={40}
+          height={40}
+          className="rounded-full mr-4"
+        />
         <h1 className={`text-2xl mr-8 ${lobster}`}>Yaduraj Jagadeesan</h1>
         <div className="flex space-x-8">
           <Link href="/" className="hover:text-accent">
