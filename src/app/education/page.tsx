@@ -152,7 +152,7 @@ const EducationPage = () => {
       <div className="relative flex justify-center">
         <div
           ref={carouselRef}
-          className="carousel flex flex-col overflow-y-auto snap-y snap-mandatory space-y-6 py-4 scroll-smooth justify-center h-[500px] w-[95%] items-center"
+          className="carousel flex flex-col overflow-y-auto snap-y snap-mandatory space-y-6 py-4 scroll-smooth justify-center h-[95svh] w-[95%] items-center"
         >
           {educationItems.map(item => (
             <div
@@ -183,5 +183,3 @@ const EducationPage = () => {
 };
 
 export default EducationPage;
-
-
