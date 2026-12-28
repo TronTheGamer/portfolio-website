@@ -203,7 +203,7 @@ export const projects: ProjectItem[] = [
     id: 1,
     title: 'ROS2 Multi-Map Manager [On-going]',
     period: 'May 2025 – Present',
-    imageUrl: 'https://picsum.photos/seed/ros2map/600/400',
+    imageUrl: '/project-images/ros2-multimap.svg',
     description:
       'Developed a ROS2 Humble-compatible map_manager package enabling real-time map swapping for multi-room navigation using TF2, SQLite proximity "wormhole" detection, Navigation2, SLAM Toolbox, and Gazebo TurtleBot3 simulation.',
     techStack: ['ROS2', 'TF2', 'SQLite3', 'Nav2', 'SLAM Toolbox'],
@@ -213,7 +213,7 @@ export const projects: ProjectItem[] = [
     id: 2,
     title: 'POSIX Compliant Shell [On-going]',
     period: 'Mar. 2025 – Present',
-    imageUrl: 'https://picsum.photos/seed/posixshell/600/400',
+    imageUrl: '/project-images/posix-shell.svg',
     description:
       'Developed a POSIX-compliant shell in C++ supporting core BASH-like capabilities, Linux process management, and file handling.',
     techStack: ['C++', 'Linux Processes', 'File-Management'],
@@ -223,7 +223,7 @@ export const projects: ProjectItem[] = [
     id: 3,
     title: 'ROS2 WebSocket Server',
     period: 'Mar. 2025 – Present',
-    imageUrl: 'https://picsum.photos/seed/ros2ws/600/400',
+    imageUrl: '/project-images/ros2-websocket.svg',
     description:
       'Created a WebSocket-based ROS2 interface in Python to remotely control and monitor TurtleBot3 robots with Nav2 integration.',
     techStack: ['Python', 'ROS2', 'Nav2', 'WebSocket'],
@@ -233,7 +233,7 @@ export const projects: ProjectItem[] = [
     id: 4,
     title: 'RV32I RISC-V Processor [On-going]',
     period: 'Feb. 2025 – Present',
-    imageUrl: 'https://picsum.photos/seed/riscv/600/400',
+    imageUrl: '/project-images/riscv-pipeline.svg',
     description:
       'Designed a 5-stage pipelined RV32I RISC-V processor in Verilog featuring a Kogge-Stone Adder and Booth Multiplier, verified in Vivado and GTKWave.',
     techStack: ['Verilog', 'Vivado', 'GTKWave'],
@@ -242,7 +242,7 @@ export const projects: ProjectItem[] = [
     id: 5,
     title: 'Gait Analysis Pipeline',
     period: 'Dec. 2023',
-    imageUrl: 'https://picsum.photos/seed/gait/600/400',
+    imageUrl: '/project-images/gait-analysis.svg',
     description:
       'Built a motion-capture pipeline using OpenCap, Blender, and Python to analyze patient gait kinematics with visual plots.',
     techStack: ['OpenCap', 'Blender', 'Python'],
@@ -251,7 +251,7 @@ export const projects: ProjectItem[] = [
     id: 6,
     title: 'Electronic Wattmeter',
     period: 'Jul. 2023 – Dec. 2023',
-    imageUrl: 'https://picsum.photos/seed/wattmeter/600/400',
+    imageUrl: '/project-images/electronic-wattmeter.svg',
     description:
       'Engineered a Power, Voltage, and Current measurement device by interfacing STM32-F407G and an INA219 sensor over I2C.',
     techStack: ['STM32-F407', 'Embedded C', 'ARM', 'I2C', 'C/C++'],
@@ -260,7 +260,7 @@ export const projects: ProjectItem[] = [
     id: 7,
     title: 'Smart Room Cleaning Bot',
     period: 'Jul. 2023 – Dec. 2023',
-    imageUrl: 'https://picsum.photos/seed/cleanbot/600/400',
+    imageUrl: '/project-images/cleaning-bot.svg',
     description:
       'Designed and implemented an autonomous room-cleaning robot with a custom navigation algorithm using Arduino Mega, ultrasonic sensors, and a motor driver shield, improving cleaning efficiency by 15%.',
     techStack: ['Arduino', 'Ultrasonic Sensor', 'C/C++'],
@@ -269,7 +269,7 @@ export const projects: ProjectItem[] = [
     id: 8,
     title: 'Hexacopter',
     period: 'Jul. 2022 – Dec. 2022',
-    imageUrl: 'https://picsum.photos/seed/hexacopter/600/400',
+    imageUrl: '/project-images/hexacopter-lidar.svg',
     description:
       'Constructed a Hexacopter with APM2.0 flight controller, A2212 BLDC motors, FlySky FS-16x radio, and a Garmin Lite V3 LiDAR pan-tilt point-mapping mechanism.',
     techStack: ['APM2.0', 'UART', 'MUX', 'LiDAR'],

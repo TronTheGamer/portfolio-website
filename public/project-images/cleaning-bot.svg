@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
+  <rect width="600" height="360" fill="#0e1416"/>
+  <!-- Room boundary -->
+  <rect x="75" y="55" width="450" height="230" rx="8" fill="#111b1e" stroke="#334155" stroke-width="2"/>
+  <!-- Cleaning Path -->
+  <path d="M125 245 V95 H205 V245 H285 V95 H365 V200" fill="none" stroke="#22c55e" stroke-width="3" stroke-dasharray="7 5"/>
+  <!-- Obstacle -->
+  <rect x="415" y="120" width="70" height="80" rx="6" fill="#27272a" stroke="#ef4444" stroke-width="2"/>
+  <text x="450" y="165" fill="#fca5a5" font-family="monospace" font-size="11" text-anchor="middle">OBSTACLE</text>
+  <!-- Ultrasonic Bot -->
+  <circle cx="365" cy="200" r="24" fill="#0f766e" stroke="#2dd4bf" stroke-width="2.5"/>
+  <path d="M389 200 L412 182 M389 200 L412 218" stroke="#5eead4" stroke-width="2" stroke-dasharray="3 3"/>
+  <text x="365" y="204" fill="#ffffff" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">BOT</text>
+  <text x="300" y="324" fill="#94a3b8" font-family="monospace" font-size="13" text-anchor="middle">Arduino Mega • Ultrasonic Array • +15% Efficiency</text>
+</svg>

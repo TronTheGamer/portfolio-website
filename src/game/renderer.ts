@@ -479,63 +479,155 @@ function drawParkingPad(
   ctx.fillText(zone.title.toUpperCase(), center.x, center.y + 4);
 }
 
-function drawIsoBuilding(
-  ctx: CanvasRenderingContext2D,
-  b: BuildingBox,
-  time: number
-) {
+interface CachedBuildingSprite {
+  canvas: HTMLCanvasElement;
+  originX: number;
+  originY: number;
+}
+
+const buildingSpriteCache = new Map<string, CachedBuildingSprite>();
+
+function hashSeed(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function getWindowFill(seed: number, accentColor: string): string {
+  const r = seed % 100;
+  if (r < 42) return 'rgba(10, 12, 16, 0.72)'; // unlit dark glass
+  if (r < 68) return 'rgba(253, 224, 140, 0.58)'; // warm interior
+  if (r < 85) return 'rgba(56, 189, 248, 0.42)'; // cool monitor glow
+  return hexToRgba(accentColor, 0.58); // district neon accent
+}
+
+function buildBuildingSprite(b: BuildingBox): CachedBuildingSprite {
   const { x, y, width: w, depth: d, height: h } = b;
 
-  // Base corners
   const bTop = worldToIso(x, y, 0);
   const bRight = worldToIso(x + w, y, 0);
   const bBottom = worldToIso(x + w, y + d, 0);
   const bLeft = worldToIso(x, y + d, 0);
 
-  // Roof corners
   const rTop = worldToIso(x, y, h);
   const rRight = worldToIso(x + w, y, h);
   const rBottom = worldToIso(x + w, y + d, h);
   const rLeft = worldToIso(x, y + d, h);
 
+  const pad = 6;
+  const minX = Math.floor(bLeft.x - pad);
+  const maxX = Math.ceil(bRight.x + pad);
+  const minY = Math.floor(rTop.y - pad);
+  const maxY = Math.ceil(bBottom.y + pad);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, maxX - minX);
+  canvas.height = Math.max(1, maxY - minY);
+  const octx = canvas.getContext('2d')!;
+  octx.translate(-minX, -minY);
+
   // Left visible face (x -> x+w at y+d)
-  ctx.fillStyle = b.leftColor;
-  ctx.beginPath();
-  ctx.moveTo(bLeft.x, bLeft.y);
-  ctx.lineTo(bBottom.x, bBottom.y);
-  ctx.lineTo(rBottom.x, rBottom.y);
-  ctx.lineTo(rLeft.x, rLeft.y);
-  ctx.closePath();
-  ctx.fill();
+  octx.fillStyle = b.leftColor;
+  octx.beginPath();
+  octx.moveTo(bLeft.x, bLeft.y);
+  octx.lineTo(bBottom.x, bBottom.y);
+  octx.lineTo(rBottom.x, rBottom.y);
+  octx.lineTo(rLeft.x, rLeft.y);
+  octx.closePath();
+  octx.fill();
+
+  // Procedural isometric windows on Left face
+  const colStep = 24;
+  const rowStep = 22;
+  const winW = 12;
+  const winH = 11;
+
+  for (let wx = x + 16; wx <= x + w - 16 - winW; wx += colStep) {
+    for (let wz = 18; wz <= h - 16 - winH; wz += rowStep) {
+      const seed = hashSeed(`${b.id}:L:${wx}:${wz}`);
+      const p1 = worldToIso(wx, y + d, wz);
+      const p2 = worldToIso(wx + winW, y + d, wz);
+      const p3 = worldToIso(wx + winW, y + d, wz + winH);
+      const p4 = worldToIso(wx, y + d, wz + winH);
+
+      octx.fillStyle = getWindowFill(seed, b.accentColor);
+      octx.beginPath();
+      octx.moveTo(p1.x, p1.y);
+      octx.lineTo(p2.x, p2.y);
+      octx.lineTo(p3.x, p3.y);
+      octx.lineTo(p4.x, p4.y);
+      octx.closePath();
+      octx.fill();
+    }
+  }
 
   // Right visible face (y -> y+d at x+w)
-  ctx.fillStyle = b.rightColor;
-  ctx.beginPath();
-  ctx.moveTo(bBottom.x, bBottom.y);
-  ctx.lineTo(bRight.x, bRight.y);
-  ctx.lineTo(rRight.x, rRight.y);
-  ctx.lineTo(rBottom.x, rBottom.y);
-  ctx.closePath();
-  ctx.fill();
+  octx.fillStyle = b.rightColor;
+  octx.beginPath();
+  octx.moveTo(bBottom.x, bBottom.y);
+  octx.lineTo(bRight.x, bRight.y);
+  octx.lineTo(rRight.x, rRight.y);
+  octx.lineTo(rBottom.x, rBottom.y);
+  octx.closePath();
+  octx.fill();
+
+  // Procedural isometric windows on Right face
+  for (let wy = y + 16; wy <= y + d - 16 - winW; wy += colStep) {
+    for (let wz = 18; wz <= h - 16 - winH; wz += rowStep) {
+      const seed = hashSeed(`${b.id}:R:${wy}:${wz}`);
+      const p1 = worldToIso(x + w, wy, wz);
+      const p2 = worldToIso(x + w, wy + winW, wz);
+      const p3 = worldToIso(x + w, wy + winW, wz + winH);
+      const p4 = worldToIso(x + w, wy, wz + winH);
+
+      octx.fillStyle = getWindowFill(seed, b.accentColor);
+      octx.beginPath();
+      octx.moveTo(p1.x, p1.y);
+      octx.lineTo(p2.x, p2.y);
+      octx.lineTo(p3.x, p3.y);
+      octx.lineTo(p4.x, p4.y);
+      octx.closePath();
+      octx.fill();
+    }
+  }
 
   // Roof face
-  ctx.fillStyle = b.topColor;
-  ctx.beginPath();
-  ctx.moveTo(rTop.x, rTop.y);
-  ctx.lineTo(rRight.x, rRight.y);
-  ctx.lineTo(rBottom.x, rBottom.y);
-  ctx.lineTo(rLeft.x, rLeft.y);
-  ctx.closePath();
-  ctx.fill();
+  octx.fillStyle = b.topColor;
+  octx.beginPath();
+  octx.moveTo(rTop.x, rTop.y);
+  octx.lineTo(rRight.x, rRight.y);
+  octx.lineTo(rBottom.x, rBottom.y);
+  octx.lineTo(rLeft.x, rLeft.y);
+  octx.closePath();
+  octx.fill();
 
   // Neon roof trim
-  ctx.strokeStyle = b.accentColor;
-  ctx.lineWidth = b.zoneId ? 2.5 : 1.2;
-  ctx.stroke();
+  octx.strokeStyle = b.accentColor;
+  octx.lineWidth = b.zoneId ? 2.5 : 1.2;
+  octx.stroke();
+
+  return { canvas, originX: minX, originY: minY };
+}
+
+function drawIsoBuilding(
+  ctx: CanvasRenderingContext2D,
+  b: BuildingBox,
+  time: number
+) {
+  let sprite = buildingSpriteCache.get(b.id);
+  if (!sprite) {
+    sprite = buildBuildingSprite(b);
+    buildingSpriteCache.set(b.id, sprite);
+  }
+
+  ctx.drawImage(sprite.canvas, sprite.originX, sprite.originY);
 
   // Glowing district sign on roof
   if (b.label) {
-    const center = worldToIso(x + w * 0.5, y + d * 0.5, h + 18);
+    const center = worldToIso(b.x + b.width * 0.5, b.y + b.depth * 0.5, b.height + 18);
     const bob = Math.sin(time * 2.5) * 4;
     ctx.save();
     ctx.font = '700 13px Roboto, sans-serif';

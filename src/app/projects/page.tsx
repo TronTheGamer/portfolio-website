@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {cn} from '@/lib/utils';
 import anime from 'animejs';
 import PortfolioItemModal from "@/components/PortfolioItemModal";
+import ProjectDiagram from "@/components/game/ProjectDiagram";
 
 import { projects, ProjectItem as Project } from '@/data/portfolio';
 
@@ -117,11 +118,9 @@ const ProjectsPage = () => {
                 }}
                 onClick={() => openModal(project)}
               >
-                <img
-                  src={project.imageUrl}
-                  alt={project.title}
-                  className="w-full h-48 object-cover"
-                />
+                <div className="w-full h-48 bg-[#0b0d14] overflow-hidden">
+                  <ProjectDiagram projectId={project.id} />
+                </div>
                 <div className="p-4">
                   <h2 className="text-lg font-semibold mb-2">{project.title}</h2>
                   <p className="text-sm text-gray-400">{project.description}</p>

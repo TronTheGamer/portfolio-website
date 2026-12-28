@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
+  <rect width="600" height="360" fill="#0d131a"/>
+  <!-- Stick figure gait skeleton -->
+  <g stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round">
+    <circle cx="155" cy="95" r="16" fill="#164e63"/>
+    <path d="M155 111 L150 185"/>
+    <path d="M152 130 L120 165 M152 130 L186 158"/>
+    <path d="M150 185 L122 245 L108 275 M150 185 L182 238 L205 275"/>
+  </g>
+  <!-- Kinematic Angle Plot -->
+  <rect x="255" y="75" width="295" height="205" rx="10" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <path d="M275 180 Q320 100 365 180 T455 180 T530 180" fill="none" stroke="#a855f7" stroke-width="3"/>
+  <path d="M275 190 Q325 250 375 190 T475 190 T530 190" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="402" y="102" fill="#e2e8f0" font-family="monospace" font-size="12" text-anchor="middle">JOINT KINEMATICS (deg)</text>
+  <text x="300" y="322" fill="#94a3b8" font-family="monospace" font-size="13" text-anchor="middle">OpenCap • Blender • Python Motion Analysis</text>
+</svg>

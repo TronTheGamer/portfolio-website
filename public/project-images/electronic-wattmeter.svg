@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
+  <rect width="600" height="360" fill="#111318"/>
+  <rect x="60" y="85" width="175" height="165" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="2.5"/>
+  <text x="147" y="128" fill="#93c5fd" font-family="monospace" font-size="15" text-anchor="middle" font-weight="bold">STM32-F407G</text>
+  <text x="147" y="155" fill="#cbd5e1" font-family="monospace" font-size="11" text-anchor="middle">ARM Cortex-M4</text>
+  <text x="147" y="185" fill="#60a5fa" font-family="monospace" font-size="11" text-anchor="middle">Embedded C / HAL</text>
+  <!-- I2C Bus -->
+  <path d="M235 145 H355" stroke="#fbbf24" stroke-width="3"/>
+  <path d="M235 185 H355" stroke="#22c55e" stroke-width="3"/>
+  <text x="295" y="135" fill="#fde68a" font-family="monospace" font-size="11" text-anchor="middle">I2C SCL</text>
+  <text x="295" y="205" fill="#bbf7d0" font-family="monospace" font-size="11" text-anchor="middle">I2C SDA</text>
+  <!-- INA219 -->
+  <rect x="355" y="85" width="185" height="165" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5"/>
+  <text x="447" y="122" fill="#fcd34d" font-family="monospace" font-size="15" text-anchor="middle" font-weight="bold">INA219</text>
+  <text x="447" y="155" fill="#e2e8f0" font-family="monospace" font-size="13" text-anchor="middle">V: 12.40 V</text>
+  <text x="447" y="180" fill="#e2e8f0" font-family="monospace" font-size="13" text-anchor="middle">I:  1.85 A</text>
+  <text x="447" y="205" fill="#fb7185" font-family="monospace" font-size="14" text-anchor="middle" font-weight="bold">P: 22.94 W</text>
+  <text x="300" y="312" fill="#94a3b8" font-family="monospace" font-size="13" text-anchor="middle">STM32-F407 • INA219 • I2C Power Telemetry</text>
+</svg>

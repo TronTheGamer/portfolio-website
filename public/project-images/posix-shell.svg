@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
+  <rect width="600" height="360" fill="#090d16"/>
+  <rect x="45" y="36" width="510" height="288" rx="12" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <rect x="45" y="36" width="510" height="34" rx="12" fill="#1e293b"/>
+  <circle cx="72" cy="53" r="6" fill="#ef4444"/>
+  <circle cx="94" cy="53" r="6" fill="#f59e0b"/>
+  <circle cx="116" cy="53" r="6" fill="#22c55e"/>
+  <text x="300" y="58" fill="#94a3b8" font-family="monospace" font-size="13" text-anchor="middle">yaduraj@posix-shell: ~/src</text>
+  <g font-family="monospace" font-size="14">
+    <text x="70" y="102" fill="#22d3ee">$ ./mysh --posix</text>
+    <text x="70" y="132" fill="#a7f3d0">mysh&gt; ps -ef | grep ros2 &gt; procs.log</text>
+    <text x="70" y="162" fill="#94a3b8">[fork] pid=4182 -&gt; execvp("ps")</text>
+    <text x="70" y="190" fill="#94a3b8">[pipe] fd[1] -&gt; fd[0] | execvp("grep")</text>
+    <text x="70" y="218" fill="#94a3b8">[dup2] stdout -&gt; procs.log (O_WRONLY)</text>
+    <text x="70" y="252" fill="#a7f3d0">mysh&gt; echo $?</text>
+    <text x="70" y="280" fill="#fbbf24">0</text>
+    <rect x="85" y="268" width="9" height="16" fill="#22d3ee"/>
+  </g>
+</svg>

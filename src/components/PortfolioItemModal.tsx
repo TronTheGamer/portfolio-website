@@ -2,6 +2,7 @@
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import ProjectDiagram from "@/components/game/ProjectDiagram";
 import { ExternalLink, Calendar } from "lucide-react";
 
 interface PortfolioItem {
@@ -36,11 +37,9 @@ const PortfolioItemModal: React.FC<PortfolioItemModalProps> = ({
           )}
           <DialogDescription asChild>
             <div className="space-y-3 pt-2 text-gray-300">
-              <img
-                src={item.imageUrl}
-                alt={item.title}
-                className="w-full h-48 object-cover rounded-md"
-              />
+              <div className="w-full h-48 rounded-md overflow-hidden border border-white/10 bg-[#0b0d14]">
+                <ProjectDiagram projectId={item.id} />
+              </div>
               <p className="text-sm leading-relaxed">{item.description}</p>
               {item.techStack && item.techStack.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">

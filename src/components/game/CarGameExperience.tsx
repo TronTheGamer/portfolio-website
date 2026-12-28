@@ -10,11 +10,28 @@ import {
   ZoneId,
   worldToIso,
 } from '@/game/types';
-import { ALL_BUILDINGS, CAR_SPAWN, ROADS, STREET_LIGHTS, ZONES } from '@/game/worldConfig';
+import {
+  ALL_BUILDINGS,
+  CAR_SPAWN,
+  ROADS,
+  STREET_LIGHTS,
+  ZONES,
+} from '@/game/worldConfig';
 import { getNearestZone, updateCarPhysics } from '@/game/physics';
 import { renderWorld } from '@/game/renderer';
+import {
+  buildInteriorRoom,
+  createInitialPlayer,
+  getNearestPod,
+  InteriorRoom,
+  isPlayerAtExit,
+  PlayerState,
+  PodStand,
+  renderInterior,
+  updatePlayerPhysics,
+} from '@/game/interior';
 import GameHUD from './GameHUD';
-import SectionOverlay from './SectionOverlay';
+import ItemDetailModal from './ItemDetailModal';
 
 function createInitialCar(): CarState {
   return {
@@ -43,37 +60,74 @@ export default function CarGameExperience() {
   const skidMarksRef = useRef<SkidMark[]>([]);
   const cameraRef = useRef<{ x: number; y: number } | null>(null);
 
+  const interiorRoomRef = useRef<InteriorRoom | null>(null);
+  const playerRef = useRef<PlayerState | null>(null);
+
   const [hudCar, setHudCar] = useState<CarState>(carRef.current);
   const [activeZone, setActiveZone] = useState<ZoneDefinition | null>(null);
-  const [openZone, setOpenZone] = useState<ZoneDefinition | null>(null);
-
-  const openZoneRef = useRef<ZoneDefinition | null>(null);
-  openZoneRef.current = openZone;
+  const [interiorRoom, setInteriorRoom] = useState<InteriorRoom | null>(null);
+  const [activePod, setActivePod] = useState<PodStand | null>(null);
+  const [atExit, setAtExit] = useState(false);
+  const [openPod, setOpenPod] = useState<PodStand | null>(null);
 
   const activeZoneRef = useRef<ZoneDefinition | null>(null);
   activeZoneRef.current = activeZone;
 
+  const activePodRef = useRef<PodStand | null>(null);
+  activePodRef.current = activePod;
+
+  const atExitRef = useRef(false);
+  atExitRef.current = atExit;
+
+  const openPodRef = useRef<PodStand | null>(null);
+  openPodRef.current = openPod;
+
+  const enterZoneInterior = useCallback((zone: ZoneDefinition) => {
+    const room = buildInteriorRoom(zone);
+    const player = createInitialPlayer(room);
+    interiorRoomRef.current = room;
+    playerRef.current = player;
+    cameraRef.current = worldToIso(player.x, player.y);
+    setInteriorRoom(room);
+    setActivePod(null);
+    setAtExit(false);
+    setOpenPod(null);
+  }, []);
+
+  const exitInterior = useCallback(() => {
+    interiorRoomRef.current = null;
+    playerRef.current = null;
+    cameraRef.current = worldToIso(carRef.current.x, carRef.current.y);
+    setInteriorRoom(null);
+    setActivePod(null);
+    setAtExit(false);
+    setOpenPod(null);
+  }, []);
+
   const handleResetCar = useCallback(() => {
     carRef.current = createInitialCar();
     setHudCar(carRef.current);
-    setOpenZone(null);
-  }, []);
+    exitInterior();
+  }, [exitInterior]);
 
-  const handleQuickTravel = useCallback((zoneId: ZoneId) => {
-    const target = ZONES.find((z) => z.id === zoneId);
-    if (!target) return;
+  const handleQuickTravel = useCallback(
+    (zoneId: ZoneId) => {
+      const target = ZONES.find((z) => z.id === zoneId);
+      if (!target) return;
 
-    carRef.current = {
-      ...carRef.current,
-      x: target.padX,
-      y: target.padY,
-      angle: target.spawnAngle,
-      speed: 0,
-    };
-    setHudCar(carRef.current);
-    setActiveZone(target);
-    setOpenZone(target);
-  }, []);
+      carRef.current = {
+        ...carRef.current,
+        x: target.padX,
+        y: target.padY,
+        angle: target.spawnAngle,
+        speed: 0,
+      };
+      setHudCar(carRef.current);
+      setActiveZone(target);
+      enterZoneInterior(target);
+    },
+    [enterZoneInterior]
+  );
 
   const handleTouchInput = useCallback(
     (key: keyof InputState, pressed: boolean) => {
@@ -85,21 +139,37 @@ export default function CarGameExperience() {
   // Keyboard Listeners
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && openZoneRef.current) {
-        setOpenZone(null);
-        return;
-      }
-
-      if ((e.key === 'Enter' || e.key === 'e' || e.key === 'E') && !openZoneRef.current) {
-        if (activeZoneRef.current) {
-          e.preventDefault();
-          setOpenZone(activeZoneRef.current);
+      if (e.key === 'Escape') {
+        if (openPodRef.current) {
+          setOpenPod(null);
+        } else if (interiorRoomRef.current) {
+          exitInterior();
         }
         return;
       }
 
-      // Pause driving inputs while modal is open
-      if (openZoneRef.current) return;
+      if (e.key === 'Enter' || e.key === 'e' || e.key === 'E') {
+        if (openPodRef.current) return;
+
+        if (interiorRoomRef.current) {
+          if (activePodRef.current) {
+            e.preventDefault();
+            setOpenPod(activePodRef.current);
+          } else if (atExitRef.current) {
+            e.preventDefault();
+            exitInterior();
+          }
+          return;
+        }
+
+        if (activeZoneRef.current) {
+          e.preventDefault();
+          enterZoneInterior(activeZoneRef.current);
+        }
+        return;
+      }
+
+      if (openPodRef.current) return;
 
       switch (e.key.toLowerCase()) {
         case 'w':
@@ -155,7 +225,7 @@ export default function CarGameExperience() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [enterZoneInterior, exitInterior]);
 
   // Main Animation Loop
   useEffect(() => {
@@ -184,100 +254,138 @@ export default function CarGameExperience() {
       const dt = (now - lastTime) / 1000;
       lastTime = now;
 
-      const prevCar = carRef.current;
-      const nextCar = openZoneRef.current
-        ? { ...prevCar, speed: 0 }
-        : updateCarPhysics(prevCar, inputRef.current, ALL_BUILDINGS, dt);
+      const room = interiorRoomRef.current;
+      const player = playerRef.current;
 
-      carRef.current = nextCar;
+      if (room && player) {
+        const nextPlayer = openPodRef.current
+          ? { ...player, speed: 0 }
+          : updatePlayerPhysics(player, inputRef.current, room, dt);
+        playerRef.current = nextPlayer;
 
-      // Emit boost sparks
-      if (nextCar.isBoosting && Math.abs(nextCar.speed) > 120) {
-        const backX = nextCar.x - Math.cos(nextCar.angle) * 24;
-        const backY = nextCar.y - Math.sin(nextCar.angle) * 24;
-        particlesRef.current.push({
-          x: backX + (Math.random() - 0.5) * 8,
-          y: backY + (Math.random() - 0.5) * 8,
-          z: 6,
-          vx: -Math.cos(nextCar.angle) * 60 + (Math.random() - 0.5) * 40,
-          vy: -Math.sin(nextCar.angle) * 60 + (Math.random() - 0.5) * 40,
-          vz: 15 + Math.random() * 20,
-          life: 0.35,
-          maxLife: 0.35,
-          size: 3.5,
-          color: Math.random() > 0.5 ? '#fb7185' : '#f59e0b',
-        });
-      }
-
-      // Emit skid marks when braking hard or turning fast
-      if (
-        (nextCar.isBraking || (Math.abs(nextCar.steerAngle) > 0.2 && Math.abs(nextCar.speed) > 260)) &&
-        Math.hypot(nextCar.x - prevCar.x, nextCar.y - prevCar.y) > 0.5
-      ) {
-        skidMarksRef.current.push({
-          x1: prevCar.x,
-          y1: prevCar.y,
-          x2: nextCar.x,
-          y2: nextCar.y,
-          alpha: 0.35,
-        });
-        if (skidMarksRef.current.length > 160) {
-          skidMarksRef.current.shift();
+        const targetIso = worldToIso(nextPlayer.x, nextPlayer.y, 16);
+        if (!cameraRef.current) {
+          cameraRef.current = { ...targetIso };
+        } else {
+          const lerp = 1 - Math.exp(-9 * dt);
+          cameraRef.current.x += (targetIso.x - cameraRef.current.x) * lerp;
+          cameraRef.current.y += (targetIso.y - cameraRef.current.y) * lerp;
         }
-      }
 
-      // Update particles
-      particlesRef.current = particlesRef.current.filter((p) => {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.z += p.vz * dt;
-        p.life -= dt;
-        return p.life > 0;
-      });
+        const nearestPod = getNearestPod(nextPlayer, room);
+        if (nearestPod?.id !== activePodRef.current?.id) {
+          setActivePod(nearestPod);
+        }
 
-      // Camera smooth follow
-      const targetIso = worldToIso(
-        nextCar.x + Math.cos(nextCar.angle) * Math.min(nextCar.speed * 0.12, 55),
-        nextCar.y + Math.sin(nextCar.angle) * Math.min(nextCar.speed * 0.12, 55)
-      );
-      if (!cameraRef.current) {
-        cameraRef.current = { ...targetIso };
+        const exitCheck = isPlayerAtExit(nextPlayer, room);
+        if (exitCheck !== atExitRef.current) {
+          setAtExit(exitCheck);
+        }
+
+        renderInterior(
+          ctx,
+          window.innerWidth,
+          window.innerHeight,
+          cameraRef.current.x,
+          cameraRef.current.y,
+          room,
+          nextPlayer,
+          nearestPod,
+          exitCheck,
+          now / 1000
+        );
       } else {
-        const lerp = 1 - Math.exp(-8 * dt);
-        cameraRef.current.x += (targetIso.x - cameraRef.current.x) * lerp;
-        cameraRef.current.y += (targetIso.y - cameraRef.current.y) * lerp;
-      }
+        const prevCar = carRef.current;
+        const nextCar = updateCarPhysics(
+          prevCar,
+          inputRef.current,
+          ALL_BUILDINGS,
+          dt
+        );
+        carRef.current = nextCar;
 
-      // Zone proximity check
-      const nearest = getNearestZone(nextCar, ZONES);
-      if (nearest?.id !== activeZoneRef.current?.id) {
-        setActiveZone(nearest);
-      }
+        if (nextCar.isBoosting && Math.abs(nextCar.speed) > 120) {
+          const backX = nextCar.x - Math.cos(nextCar.angle) * 24;
+          const backY = nextCar.y - Math.sin(nextCar.angle) * 24;
+          particlesRef.current.push({
+            x: backX + (Math.random() - 0.5) * 8,
+            y: backY + (Math.random() - 0.5) * 8,
+            z: 6,
+            vx: -Math.cos(nextCar.angle) * 60 + (Math.random() - 0.5) * 40,
+            vy: -Math.sin(nextCar.angle) * 60 + (Math.random() - 0.5) * 40,
+            vz: 15 + Math.random() * 20,
+            life: 0.35,
+            maxLife: 0.35,
+            size: 3.5,
+            color: Math.random() > 0.5 ? '#fb7185' : '#f59e0b',
+          });
+        }
 
-      // Sync HUD state at ~15fps to keep React lightweight
-      hudSyncAcc += dt;
-      if (hudSyncAcc >= 0.066) {
-        hudSyncAcc = 0;
-        setHudCar(nextCar);
-      }
+        if (
+          (nextCar.isBraking ||
+            (Math.abs(nextCar.steerAngle) > 0.2 && Math.abs(nextCar.speed) > 260)) &&
+          Math.hypot(nextCar.x - prevCar.x, nextCar.y - prevCar.y) > 0.5
+        ) {
+          skidMarksRef.current.push({
+            x1: prevCar.x,
+            y1: prevCar.y,
+            x2: nextCar.x,
+            y2: nextCar.y,
+            alpha: 0.35,
+          });
+          if (skidMarksRef.current.length > 160) {
+            skidMarksRef.current.shift();
+          }
+        }
 
-      // Render 2.5D Isometric World
-      renderWorld({
-        ctx,
-        width: window.innerWidth,
-        height: window.innerHeight,
-        cameraX: cameraRef.current.x,
-        cameraY: cameraRef.current.y,
-        car: nextCar,
-        zones: ZONES,
-        roads: ROADS,
-        buildings: ALL_BUILDINGS,
-        streetLights: STREET_LIGHTS,
-        activeZone: nearest,
-        particles: particlesRef.current,
-        skidMarks: skidMarksRef.current,
-        time: now / 1000,
-      });
+        particlesRef.current = particlesRef.current.filter((p) => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.life -= dt;
+          return p.life > 0;
+        });
+
+        const targetIso = worldToIso(
+          nextCar.x + Math.cos(nextCar.angle) * Math.min(nextCar.speed * 0.12, 55),
+          nextCar.y + Math.sin(nextCar.angle) * Math.min(nextCar.speed * 0.12, 55)
+        );
+        if (!cameraRef.current) {
+          cameraRef.current = { ...targetIso };
+        } else {
+          const lerp = 1 - Math.exp(-8 * dt);
+          cameraRef.current.x += (targetIso.x - cameraRef.current.x) * lerp;
+          cameraRef.current.y += (targetIso.y - cameraRef.current.y) * lerp;
+        }
+
+        const nearest = getNearestZone(nextCar, ZONES);
+        if (nearest?.id !== activeZoneRef.current?.id) {
+          setActiveZone(nearest);
+        }
+
+        hudSyncAcc += dt;
+        if (hudSyncAcc >= 0.066) {
+          hudSyncAcc = 0;
+          setHudCar(nextCar);
+        }
+
+        renderWorld({
+          ctx,
+          width: window.innerWidth,
+          height: window.innerHeight,
+          cameraX: cameraRef.current.x,
+          cameraY: cameraRef.current.y,
+          car: nextCar,
+          zones: ZONES,
+          roads: ROADS,
+          buildings: ALL_BUILDINGS,
+          streetLights: STREET_LIGHTS,
+          activeZone: nearest,
+          particles: particlesRef.current,
+          skidMarks: skidMarksRef.current,
+          time: now / 1000,
+        });
+      }
 
       animId = requestAnimationFrame(loop);
     };
@@ -295,17 +403,23 @@ export default function CarGameExperience() {
       <canvas ref={canvasRef} className="block w-full h-full" />
 
       <GameHUD
+        mode={interiorRoom ? 'interior' : 'city'}
         car={hudCar}
         activeZone={activeZone}
-        onOpenZone={setOpenZone}
+        interiorRoom={interiorRoom}
+        activePod={activePod}
+        atExit={atExit}
+        onEnterZone={enterZoneInterior}
+        onExitInterior={exitInterior}
+        onInspectPod={setOpenPod}
         onQuickTravel={handleQuickTravel}
         onResetCar={handleResetCar}
         onTouchInput={handleTouchInput}
       />
 
-      <SectionOverlay
-        zone={openZone}
-        onClose={() => setOpenZone(null)}
+      <ItemDetailModal
+        pod={openPod}
+        onClose={() => setOpenPod(null)}
       />
     </div>
   );
