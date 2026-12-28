@@ -60,6 +60,17 @@ export interface RoadSegment {
   orientation: 'horizontal' | 'vertical';
 }
 
+export interface StreetLight {
+  id: string;
+  x: number;
+  y: number;
+  height: number;
+  armDx: number;
+  armDy: number;
+  color: string;
+  phase: number;
+}
+
 export interface Particle {
   x: number;
   y: number;

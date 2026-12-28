@@ -4,6 +4,7 @@ import {
   Particle,
   RoadSegment,
   SkidMark,
+  StreetLight,
   ZoneDefinition,
   worldToIso,
 } from './types';
@@ -19,10 +20,19 @@ export interface RenderContext {
   zones: ZoneDefinition[];
   roads: RoadSegment[];
   buildings: BuildingBox[];
+  streetLights: StreetLight[];
   activeZone: ZoneDefinition | null;
   particles: Particle[];
   skidMarks: SkidMark[];
   time: number;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.substring(0, 2), 16) || 255;
+  const g = parseInt(clean.substring(2, 4), 16) || 200;
+  const b = parseInt(clean.substring(4, 6), 16) || 120;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 export function renderWorld(rc: RenderContext) {
@@ -36,6 +46,7 @@ export function renderWorld(rc: RenderContext) {
     zones,
     roads,
     buildings,
+    streetLights,
     activeZone,
     particles,
     skidMarks,
@@ -57,7 +68,12 @@ export function renderWorld(rc: RenderContext) {
     drawIsoRoad(ctx, road);
   }
 
-  // 4. Skid Marks
+  // 4. Street Light Ground Pools (before car & buildings)
+  for (const light of streetLights) {
+    drawStreetLightPool(ctx, light, cameraX, cameraY, width, height, time);
+  }
+
+  // 5. Skid Marks
   for (const skid of skidMarks) {
     const p1 = worldToIso(skid.x1, skid.y1);
     const p2 = worldToIso(skid.x2, skid.y2);
@@ -69,39 +85,48 @@ export function renderWorld(rc: RenderContext) {
     ctx.stroke();
   }
 
-  // 5. Glowing Parking Pads
+  // 6. Glowing Parking Pads
   for (const zone of zones) {
     const isActive = activeZone?.id === zone.id;
     drawParkingPad(ctx, zone, isActive, time);
   }
 
-  // 6. Depth-sort 2.5D Buildings + Car by isometric depth (x + y)
+  // 7. Depth-sort 2.5D Buildings + Street Light Poles + Car by isometric depth (x + y)
   type Drawable =
     | { kind: 'building'; depth: number; building: BuildingBox }
+    | { kind: 'light'; depth: number; light: StreetLight }
     | { kind: 'car'; depth: number };
 
-  const drawables: Drawable[] = buildings.map((b) => ({
-    kind: 'building',
-    depth: b.x + b.width * 0.5 + (b.y + b.depth * 0.5),
-    building: b,
-  }));
-
-  drawables.push({
-    kind: 'car',
-    depth: car.x + car.y,
-  });
+  const drawables: Drawable[] = [
+    ...buildings.map((b) => ({
+      kind: 'building' as const,
+      depth: b.x + b.width * 0.5 + (b.y + b.depth * 0.5),
+      building: b,
+    })),
+    ...streetLights.map((l) => ({
+      kind: 'light' as const,
+      depth: l.x + l.y,
+      light: l,
+    })),
+    {
+      kind: 'car' as const,
+      depth: car.x + car.y,
+    },
+  ];
 
   drawables.sort((a, b) => a.depth - b.depth);
 
   for (const item of drawables) {
     if (item.kind === 'building') {
       drawIsoBuilding(ctx, item.building, time);
+    } else if (item.kind === 'light') {
+      drawStreetLightPole(ctx, item.light, cameraX, cameraY, width, height);
     } else {
       drawIsoCar(ctx, car);
     }
   }
 
-  // 7. Particles (Boost Sparks & Exhaust)
+  // 8. Particles (Boost Sparks & Exhaust)
   for (const p of particles) {
     const iso = worldToIso(p.x, p.y, p.z);
     const alpha = Math.max(0, p.life / p.maxLife);
@@ -112,6 +137,223 @@ export function renderWorld(rc: RenderContext) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+
+  // 9. Synthetic Volumetric Fog & Street Light Cones
+  drawVolumetricCones(ctx, streetLights, cameraX, cameraY, width, height, time);
+
+  ctx.restore();
+
+  // 10. Screen-space Drifting Volumetric Night Mist
+  drawSyntheticFogOverlay(ctx, width, height, cameraX, cameraY, time);
+}
+
+function isIsoVisible(
+  isoX: number,
+  isoY: number,
+  cameraX: number,
+  cameraY: number,
+  width: number,
+  height: number,
+  pad = 240
+): boolean {
+  return (
+    Math.abs(isoX - cameraX) <= width * 0.5 + pad &&
+    Math.abs(isoY - cameraY) <= height * 0.5 + pad
+  );
+}
+
+function drawStreetLightPool(
+  ctx: CanvasRenderingContext2D,
+  light: StreetLight,
+  cameraX: number,
+  cameraY: number,
+  width: number,
+  height: number,
+  time: number
+) {
+  const groundPos = worldToIso(light.x + light.armDx, light.y + light.armDy, 0);
+  if (!isIsoVisible(groundPos.x, groundPos.y, cameraX, cameraY, width, height)) {
+    return;
+  }
+
+  const flicker = 0.92 + 0.08 * Math.sin(time * 2.4 + light.phase);
+  const r = 72 * flicker;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(groundPos.x, groundPos.y);
+  ctx.scale(1.414, 0.707);
+
+  const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r);
+  grad.addColorStop(0, hexToRgba(light.color, 0.24 * flicker));
+  grad.addColorStop(0.45, hexToRgba(light.color, 0.09 * flicker));
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawStreetLightPole(
+  ctx: CanvasRenderingContext2D,
+  light: StreetLight,
+  cameraX: number,
+  cameraY: number,
+  width: number,
+  height: number
+) {
+  const base = worldToIso(light.x, light.y, 0);
+  if (!isIsoVisible(base.x, base.y, cameraX, cameraY, width, height)) {
+    return;
+  }
+
+  const top = worldToIso(light.x, light.y, light.height);
+  const tip = worldToIso(light.x + light.armDx, light.y + light.armDy, light.height + 5);
+
+  // Pole shadow
+  const shadowEnd = worldToIso(light.x + 28, light.y + 18, 0);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(base.x, base.y);
+  ctx.lineTo(shadowEnd.x, shadowEnd.y);
+  ctx.stroke();
+
+  // Metallic pole + overhanging arm
+  ctx.strokeStyle = '#3f3a38';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(base.x, base.y);
+  ctx.lineTo(top.x, top.y);
+  ctx.lineTo(tip.x, tip.y);
+  ctx.stroke();
+
+  // Lamp fixture housing
+  ctx.fillStyle = '#1c1917';
+  ctx.beginPath();
+  ctx.ellipse(tip.x, tip.y, 6, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glowing bulb core
+  ctx.fillStyle = light.color;
+  ctx.beginPath();
+  ctx.arc(tip.x, tip.y + 1.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawVolumetricCones(
+  ctx: CanvasRenderingContext2D,
+  streetLights: StreetLight[],
+  cameraX: number,
+  cameraY: number,
+  width: number,
+  height: number,
+  time: number
+) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  for (const light of streetLights) {
+    const bulb = worldToIso(
+      light.x + light.armDx,
+      light.y + light.armDy,
+      light.height + 3
+    );
+    if (!isIsoVisible(bulb.x, bulb.y, cameraX, cameraY, width, height, 260)) {
+      continue;
+    }
+
+    const ground = worldToIso(light.x + light.armDx, light.y + light.armDy, 0);
+    const flicker = 0.9 + 0.1 * Math.sin(time * 2.4 + light.phase);
+    const spread = 66;
+
+    // Volumetric cone beam from bulb down to ground
+    const coneGrad = ctx.createLinearGradient(bulb.x, bulb.y, ground.x, ground.y + 12);
+    coneGrad.addColorStop(0, hexToRgba(light.color, 0.22 * flicker));
+    coneGrad.addColorStop(0.55, hexToRgba(light.color, 0.07 * flicker));
+    coneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(bulb.x - 4, bulb.y);
+    ctx.lineTo(bulb.x + 4, bulb.y);
+    ctx.lineTo(ground.x + spread, ground.y + 8);
+    ctx.lineTo(ground.x - spread, ground.y + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft atmospheric bloom halo around bulb
+    const haloGrad = ctx.createRadialGradient(bulb.x, bulb.y, 2, bulb.x, bulb.y, 34);
+    haloGrad.addColorStop(0, hexToRgba(light.color, 0.35 * flicker));
+    haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(bulb.x, bulb.y, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawSyntheticFogOverlay(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  cameraX: number,
+  cameraY: number,
+  time: number
+) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  // Drifting volumetric mist bands across the night city
+  const wisps = [
+    { speedX: 18, speedY: 6, radius: width * 0.45, color: 'rgba(225, 29, 72, 0.045)' },
+    { speedX: -14, speedY: 9, radius: width * 0.42, color: 'rgba(56, 189, 248, 0.04)' },
+    { speedX: 11, speedY: -7, radius: width * 0.5, color: 'rgba(168, 85, 247, 0.035)' },
+    { speedX: -20, speedY: -5, radius: width * 0.38, color: 'rgba(251, 191, 36, 0.03)' },
+  ];
+
+  wisps.forEach((w, idx) => {
+    const px =
+      ((width * 0.5 - cameraX * 0.15 + time * w.speedX + idx * 340) %
+        (width + w.radius * 2) +
+        (width + w.radius * 2)) %
+        (width + w.radius * 2) -
+      w.radius;
+    const py =
+      ((height * 0.5 - cameraY * 0.15 + time * w.speedY + idx * 230) %
+        (height + w.radius * 2) +
+        (height + w.radius * 2)) %
+        (height + w.radius * 2) -
+      w.radius;
+
+    const grad = ctx.createRadialGradient(px, py, 10, px, py, w.radius);
+    grad.addColorStop(0, w.color);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(px, py, w.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Subtle edge vignette to deepen the night fog atmosphere
+  ctx.globalCompositeOperation = 'source-over';
+  const vignette = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.5,
+    Math.min(width, height) * 0.32,
+    width * 0.5,
+    height * 0.5,
+    Math.max(width, height) * 0.78
+  );
+  vignette.addColorStop(0, 'rgba(15, 12, 11, 0)');
+  vignette.addColorStop(1, 'rgba(10, 8, 8, 0.52)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, width, height);
 
   ctx.restore();
 }

@@ -10,7 +10,7 @@ import {
   ZoneId,
   worldToIso,
 } from '@/game/types';
-import { ALL_BUILDINGS, CAR_SPAWN, ROADS, ZONES } from '@/game/worldConfig';
+import { ALL_BUILDINGS, CAR_SPAWN, ROADS, STREET_LIGHTS, ZONES } from '@/game/worldConfig';
 import { getNearestZone, updateCarPhysics } from '@/game/physics';
 import { renderWorld } from '@/game/renderer';
 import GameHUD from './GameHUD';
@@ -272,6 +272,7 @@ export default function CarGameExperience() {
         zones: ZONES,
         roads: ROADS,
         buildings: ALL_BUILDINGS,
+        streetLights: STREET_LIGHTS,
         activeZone: nearest,
         particles: particlesRef.current,
         skidMarks: skidMarksRef.current,

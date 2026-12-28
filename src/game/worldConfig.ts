@@ -1,4 +1,4 @@
-import { BuildingBox, RoadSegment, ZoneDefinition } from './types';
+import { BuildingBox, RoadSegment, StreetLight, ZoneDefinition } from './types';
 
 export const WORLD_SIZE = 2200;
 export const CAR_SPAWN = {
@@ -216,3 +216,98 @@ export const ALL_BUILDINGS: BuildingBox[] = [
   ...ZONES.map((z) => z.building),
   ...DECORATIVE_BUILDINGS,
 ];
+
+function isInsideAnyBuilding(x: number, y: number, margin = 16): boolean {
+  return ALL_BUILDINGS.some(
+    (b) =>
+      x >= b.x - margin &&
+      x <= b.x + b.width + margin &&
+      y >= b.y - margin &&
+      y <= b.y + b.depth + margin
+  );
+}
+
+function isInsideOtherRoad(
+  x: number,
+  y: number,
+  ownRoad: RoadSegment
+): boolean {
+  return ROADS.some(
+    (r) =>
+      r !== ownRoad &&
+      x >= r.x - 10 &&
+      x <= r.x + r.width + 10 &&
+      y >= r.y - 10 &&
+      y <= r.y + r.depth + 10
+  );
+}
+
+function pickLightColor(x: number, y: number, idx: number): string {
+  for (const z of ZONES) {
+    if (Math.hypot(x - z.padX, y - z.padY) < 420) {
+      return z.accentColor;
+    }
+  }
+  return idx % 3 === 0 ? '#38bdf8' : '#fbbf24';
+}
+
+function generateStreetLights(): StreetLight[] {
+  const lights: StreetLight[] = [];
+  const spacing = 220;
+  let idCounter = 0;
+
+  for (const road of ROADS) {
+    if (road.orientation === 'horizontal') {
+      for (let x = road.x + 90; x <= road.x + road.width - 90; x += spacing) {
+        // Top curb & bottom curb
+        const candidates = [
+          { x, y: road.y - 12, armDx: 0, armDy: 24 },
+          { x, y: road.y + road.depth + 12, armDx: 0, armDy: -24 },
+        ];
+        for (const c of candidates) {
+          if (!isInsideOtherRoad(c.x, c.y, road) && !isInsideAnyBuilding(c.x, c.y)) {
+            lights.push({
+              id: `sl-${idCounter}`,
+              x: c.x,
+              y: c.y,
+              height: 76,
+              armDx: c.armDx,
+              armDy: c.armDy,
+              color: pickLightColor(c.x, c.y, idCounter),
+              phase: idCounter * 0.9,
+            });
+            idCounter++;
+          }
+        }
+      }
+    } else {
+      for (let y = road.y + 90; y <= road.y + road.depth - 90; y += spacing) {
+        // Left curb & right curb
+        const candidates = [
+          { x: road.x - 12, y, armDx: 24, armDy: 0 },
+          { x: road.x + road.width + 12, y, armDx: -24, armDy: 0 },
+        ];
+        for (const c of candidates) {
+          if (!isInsideOtherRoad(c.x, c.y, road) && !isInsideAnyBuilding(c.x, c.y)) {
+            lights.push({
+              id: `sl-${idCounter}`,
+              x: c.x,
+              y: c.y,
+              height: 76,
+              armDx: c.armDx,
+              armDy: c.armDy,
+              color: pickLightColor(c.x, c.y, idCounter),
+              phase: idCounter * 0.9,
+            });
+            idCounter++;
+          }
+        }
+      }
+    }
+  }
+
+  return lights;
+}
+
+export const STREET_LIGHTS: StreetLight[] = generateStreetLights();
+
