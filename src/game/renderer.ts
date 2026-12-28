@@ -649,8 +649,6 @@ function drawIsoBuilding(
 }
 
 function drawIsoCar(ctx: CanvasRenderingContext2D, car: CarState) {
-  const len = 24;
-  const wid = 13;
   const cos = Math.cos(car.angle);
   const sin = Math.sin(car.angle);
 
@@ -659,96 +657,304 @@ function drawIsoCar(ctx: CanvasRenderingContext2D, car: CarState) {
     y: car.y + lx * sin + ly * cos,
   });
 
-  // Headlight cones (additive glow)
+  const pt = (lx: number, ly: number, z = 0) => {
+    const w = toWorld(lx, ly);
+    return worldToIso(w.x, w.y, z);
+  };
+
+  const drawPoly = (
+    pts: { x: number; y: number }[],
+    fill: string,
+    stroke?: string,
+    lineWidth = 1
+  ) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  };
+
+  const drawWheel = (
+    cx: number,
+    cy: number,
+    wLen: number,
+    wWid: number,
+    wH: number,
+    steer = 0
+  ) => {
+    const sc = Math.cos(steer);
+    const ss = Math.sin(steer);
+    const wpt = (dx: number, dy: number, z: number) =>
+      pt(cx + dx * sc - dy * ss, cy + dx * ss + dy * sc, z);
+
+    // Tire shadow
+    drawPoly(
+      [
+        wpt(-wLen, -wWid, 0),
+        wpt(wLen, -wWid, 0),
+        wpt(wLen, wWid, 0),
+        wpt(-wLen, wWid, 0),
+      ],
+      'rgba(0, 0, 0, 0.5)'
+    );
+
+    // Tire sidewall/body
+    drawPoly(
+      [
+        wpt(-wLen, -wWid, 2),
+        wpt(wLen, -wWid, 2),
+        wpt(wLen, wWid, 2),
+        wpt(-wLen, wWid, 2),
+      ],
+      '#18181b'
+    );
+
+    // Tire top tread
+    drawPoly(
+      [
+        wpt(-wLen, -wWid, wH),
+        wpt(wLen, -wWid, wH),
+        wpt(wLen, wWid, wH),
+        wpt(-wLen, wWid, wH),
+      ],
+      '#27272a',
+      '#e11d48',
+      0.9
+    );
+  };
+
+  // 1. Nosecone Headlight / Track Illumination Cone
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const fl = worldToIso(toWorld(len, -wid * 0.6).x, toWorld(len, -wid * 0.6).y, 6);
-  const fr = worldToIso(toWorld(len, wid * 0.6).x, toWorld(len, wid * 0.6).y, 6);
-  const beamL = worldToIso(toWorld(len + 170, -wid * 3.5).x, toWorld(len + 170, -wid * 3.5).y, 0);
-  const beamR = worldToIso(toWorld(len + 170, wid * 3.5).x, toWorld(len + 170, wid * 3.5).y, 0);
-
+  const noseL = pt(31, -4, 5);
+  const noseR = pt(31, 4, 5);
+  const beamL = pt(205, -42, 0);
+  const beamR = pt(205, 42, 0);
   const beamGrad = ctx.createLinearGradient(
-    (fl.x + fr.x) / 2,
-    (fl.y + fr.y) / 2,
+    (noseL.x + noseR.x) / 2,
+    (noseL.y + noseR.y) / 2,
     (beamL.x + beamR.x) / 2,
     (beamL.y + beamR.y) / 2
   );
-  beamGrad.addColorStop(0, 'rgba(255, 245, 210, 0.28)');
+  beamGrad.addColorStop(0, 'rgba(255, 245, 210, 0.3)');
   beamGrad.addColorStop(1, 'rgba(255, 245, 210, 0)');
   ctx.fillStyle = beamGrad;
   ctx.beginPath();
-  ctx.moveTo(fl.x, fl.y);
+  ctx.moveTo(noseL.x, noseL.y);
   ctx.lineTo(beamL.x, beamL.y);
   ctx.lineTo(beamR.x, beamR.y);
-  ctx.lineTo(fr.x, fr.y);
+  ctx.lineTo(noseR.x, noseR.y);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
 
-  // Car shadow
-  const s1 = worldToIso(toWorld(-len, -wid).x, toWorld(-len, -wid).y, 0);
-  const s2 = worldToIso(toWorld(len, -wid).x, toWorld(len, -wid).y, 0);
-  const s3 = worldToIso(toWorld(len, wid).x, toWorld(len, wid).y, 0);
-  const s4 = worldToIso(toWorld(-len, wid).x, toWorld(-len, wid).y, 0);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.beginPath();
-  ctx.moveTo(s1.x, s1.y + 4);
-  ctx.lineTo(s2.x, s2.y + 4);
-  ctx.lineTo(s3.x, s3.y + 4);
-  ctx.lineTo(s4.x, s4.y + 4);
-  ctx.closePath();
-  ctx.fill();
+  // 2. Underbody Shadow
+  drawPoly(
+    [
+      pt(-29, -12, 0),
+      pt(12, -13, 0),
+      pt(33, -4, 0),
+      pt(33, 4, 0),
+      pt(12, 13, 0),
+      pt(-29, 12, 0),
+    ],
+    'rgba(0, 0, 0, 0.55)'
+  );
 
-  // Car chassis (elevated)
-  const c1 = worldToIso(toWorld(-len, -wid).x, toWorld(-len, -wid).y, 10);
-  const c2 = worldToIso(toWorld(len, -wid).x, toWorld(len, -wid).y, 10);
-  const c3 = worldToIso(toWorld(len, wid).x, toWorld(len, wid).y, 10);
-  const c4 = worldToIso(toWorld(-len, wid).x, toWorld(-len, wid).y, 10);
+  // 3. Carbon Floor & Suspension Wishbones
+  drawPoly(
+    [
+      pt(-26, -12, 3),
+      pt(8, -11, 3),
+      pt(14, -5, 3),
+      pt(14, 5, 3),
+      pt(8, 11, 3),
+      pt(-26, 12, 3),
+    ],
+    '#18181b',
+    '#3f3f46',
+    1
+  );
 
-  // Lower skirt
-  ctx.fillStyle = '#881337';
-  ctx.beginPath();
-  ctx.moveTo(s1.x, s1.y);
-  ctx.lineTo(s2.x, s2.y);
-  ctx.lineTo(s3.x, s3.y);
-  ctx.lineTo(s4.x, s4.y);
-  ctx.closePath();
-  ctx.fill();
+  ctx.strokeStyle = '#52525b';
+  ctx.lineWidth = 2;
+  const wishbones: [number, number, number, number][] = [
+    [16, -4, 18, -15],
+    [16, 4, 18, 15],
+    [-19, -5, -19, -15],
+    [-19, 5, -19, 15],
+  ];
+  for (const [x1, y1, x2, y2] of wishbones) {
+    const a = pt(x1, y1, 5);
+    const b = pt(x2, y2, 5);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
 
-  // Main body top
-  ctx.fillStyle = car.isBoosting ? '#fb7185' : '#e11d48';
-  ctx.strokeStyle = '#fda4af';
-  ctx.lineWidth = 1.5;
+  // 4. Open Wheels (Rear wide slicks + Front steering slicks)
+  drawWheel(-19, -15.5, 6.5, 4.2, 10, 0);
+  drawWheel(-19, 15.5, 6.5, 4.2, 10, 0);
+  drawWheel(18, -15, 5.5, 3.6, 9, car.steerAngle);
+  drawWheel(18, 15, 5.5, 3.6, 9, car.steerAngle);
+
+  // 5. Wide Sculpted Front Wing + Endplates
+  drawPoly(
+    [
+      pt(26, -16, 4),
+      pt(32, -14, 4),
+      pt(35, 0, 4),
+      pt(32, 14, 4),
+      pt(26, 16, 4),
+    ],
+    '#18181b',
+    '#e11d48',
+    1.2
+  );
+  // Front wing endplates
+  drawPoly(
+    [pt(25, -16.5, 3), pt(32, -16.5, 3), pt(32, -15, 7), pt(25, -15, 7)],
+    '#e11d48'
+  );
+  drawPoly(
+    [pt(25, 16.5, 3), pt(32, 16.5, 3), pt(32, 15, 7), pt(25, 15, 7)],
+    '#e11d48'
+  );
+
+  // 6. Main F1 Monocoque & Sidepods
+  const bodyColor = car.isBoosting ? '#fb7185' : '#e11d48';
+  // Lower sidepod skirt
+  drawPoly(
+    [
+      pt(-24, -10.5, 4),
+      pt(8, -10, 4),
+      pt(12, -4.5, 4),
+      pt(32, -2.5, 4),
+      pt(32, 2.5, 4),
+      pt(12, 4.5, 4),
+      pt(8, 10, 4),
+      pt(-24, 10.5, 4),
+    ],
+    '#881337'
+  );
+  // Upper sculpted livery body
+  drawPoly(
+    [
+      pt(-24, -9.5, 9),
+      pt(7, -9.5, 9),
+      pt(12, -4, 9),
+      pt(33, -2, 6.5),
+      pt(33, 2, 6.5),
+      pt(12, 4, 9),
+      pt(7, 9.5, 9),
+      pt(-24, 9.5, 9),
+    ],
+    bodyColor,
+    '#fda4af',
+    1.2
+  );
+
+  // Racing center stripe
+  drawPoly(
+    [
+      pt(10, -1.3, 9.5),
+      pt(32, -0.9, 6.8),
+      pt(32, 0.9, 6.8),
+      pt(10, 1.3, 9.5),
+    ],
+    '#f8fafc'
+  );
+
+  // 7. Open Cockpit, Driver Helmet & Halo
+  drawPoly(
+    [pt(-5, -4, 9.5), pt(7, -3.5, 9.5), pt(7, 3.5, 9.5), pt(-5, 4, 9.5)],
+    '#09090b'
+  );
+
+  // Driver Helmet
+  const helmet = pt(0, 0, 12.5);
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(c1.x, c1.y);
-  ctx.lineTo(c2.x, c2.y);
-  ctx.lineTo(c3.x, c3.y);
-  ctx.lineTo(c4.x, c4.y);
-  ctx.closePath();
+  ctx.arc(helmet.x, helmet.y, 4.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Cabin / Windshield
-  const w1 = worldToIso(toWorld(-10, -wid * 0.65).x, toWorld(-10, -wid * 0.65).y, 17);
-  const w2 = worldToIso(toWorld(8, -wid * 0.65).x, toWorld(8, -wid * 0.65).y, 17);
-  const w3 = worldToIso(toWorld(8, wid * 0.65).x, toWorld(8, wid * 0.65).y, 17);
-  const w4 = worldToIso(toWorld(-10, wid * 0.65).x, toWorld(-10, wid * 0.65).y, 17);
-
-  ctx.fillStyle = '#18181b';
+  // Helmet Visor
+  const visor = pt(2.2, 0, 12.5);
+  ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.moveTo(w1.x, w1.y);
-  ctx.lineTo(w2.x, w2.y);
-  ctx.lineTo(w3.x, w3.y);
-  ctx.lineTo(w4.x, w4.y);
-  ctx.closePath();
+  ctx.arc(visor.x, visor.y, 2.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Taillights
-  const tl = worldToIso(toWorld(-len, -wid * 0.6).x, toWorld(-len, -wid * 0.6).y, 9);
-  const tr = worldToIso(toWorld(-len, wid * 0.6).x, toWorld(-len, wid * 0.6).y, 9);
+  // Halo Safety Bar
+  const hCenter = pt(7.5, 0, 13);
+  const hLeft = pt(-3, -3.8, 12);
+  const hRight = pt(-3, 3.8, 12);
+  ctx.strokeStyle = '#27272a';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(hLeft.x, hLeft.y);
+  ctx.lineTo(hCenter.x, hCenter.y);
+  ctx.lineTo(hRight.x, hRight.y);
+  ctx.stroke();
+
+  // 8. Airbox & Engine Cover Shark Fin
+  drawPoly(
+    [pt(-23, -2, 11), pt(-4, -2.5, 14), pt(-4, 2.5, 14), pt(-23, 2, 11)],
+    '#be123c',
+    '#fda4af',
+    0.9
+  );
+
+  // 9. Wide Rear Wing + Endplates + F1 Rain/Brake Light
+  drawPoly(
+    [pt(-30, -14, 15), pt(-24, -14, 15), pt(-24, 14, 15), pt(-30, 14, 15)],
+    '#18181b',
+    bodyColor,
+    1.3
+  );
+  // Rear wing endplates
+  drawPoly(
+    [pt(-30, -14.5, 8), pt(-24, -14.5, 8), pt(-24, -13.5, 16), pt(-30, -13.5, 16)],
+    bodyColor
+  );
+  drawPoly(
+    [pt(-30, 14.5, 8), pt(-24, 14.5, 8), pt(-24, 13.5, 16), pt(-30, 13.5, 16)],
+    bodyColor
+  );
+
+  // F1 Center Rain / Brake Light
+  const rainLight = pt(-27, 0, 8.5);
   ctx.fillStyle = car.isBraking ? '#ff2e2e' : '#991b1b';
   ctx.beginPath();
-  ctx.arc(tl.x, tl.y, car.isBraking ? 4 : 2.5, 0, Math.PI * 2);
-  ctx.arc(tr.x, tr.y, car.isBraking ? 4 : 2.5, 0, Math.PI * 2);
+  ctx.arc(rainLight.x, rainLight.y, car.isBraking ? 4 : 2.4, 0, Math.PI * 2);
   ctx.fill();
+
+  // ERS / DRS Boost Flame
+  if (car.isBoosting) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ex = pt(-34, 0, 7);
+    const flameGrad = ctx.createRadialGradient(ex.x, ex.y, 1, ex.x, ex.y, 14);
+    flameGrad.addColorStop(0, 'rgba(56, 189, 248, 0.95)');
+    flameGrad.addColorStop(0.5, 'rgba(251, 113, 133, 0.6)');
+    flameGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = flameGrad;
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
