@@ -5,75 +5,7 @@ import {cn} from '@/lib/utils';
 import anime from 'animejs';
 import PortfolioItemModal from "@/components/PortfolioItemModal";
 
-interface Project {
-  id: number;
-  title: string;
-  imageUrl: string;
-  description: string;
-}
-
-const projects: Project[] = [
-  {
-    id: 1,
-    title: 'Project 1',
-    imageUrl: 'https://picsum.photos/400/300',
-    description: 'Description for project 1.',
-  },
-  {
-    id: 2,
-    title: 'Project 2',
-    imageUrl: 'https://picsum.photos/401/300',
-    description: 'Description for project 2.',
-  },
-  {
-    id: 3,
-    title: 'Project 3',
-    imageUrl: 'https://picsum.photos/402/300',
-    description: 'Description for project 3.',
-  },
-  {
-    id: 4,
-    title: 'Project 4',
-    imageUrl: 'https://picsum.photos/403/300',
-    description: 'Description for project 4.',
-  },
-  {
-    id: 5,
-    title: 'Project 5',
-    imageUrl: 'https://picsum.photos/404/300',
-    description: 'Description for project 5.',
-  },
-  {
-    id: 6,
-    title: 'Project 6',
-    imageUrl: 'https://picsum.photos/405/300',
-    description: 'Description for project 6.',
-  },
-  {
-    id: 7,
-    title: 'Project 7',
-    imageUrl: 'https://picsum.photos/406/300',
-    description: 'Description for project 7.',
-  },
-  {
-    id: 8,
-    title: 'Project 8',
-    imageUrl: 'https://picsum.photos/407/300',
-    description: 'Description for project 8.',
-  },
-  {
-    id: 9,
-    title: 'Project 9',
-    imageUrl: 'https://picsum.photos/408/300',
-    description: 'Description for project 9.',
-  },
-  {
-    id: 10,
-    title: 'Project 10',
-    imageUrl: 'https://picsum.photos/409/300',
-    description: 'Description for project 10.',
-  },
-];
+import { projects, ProjectItem as Project } from '@/data/portfolio';
 
 const ProjectsPage = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(

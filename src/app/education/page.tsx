@@ -4,75 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {cn} from '@/lib/utils';
 import anime from 'animejs';
 
-interface EducationItem {
-  id: number;
-  degree: string;
-  college: string;
-  cgpa: string;
-}
-
-const educationItems: EducationItem[] = [
-  {
-    id: 1,
-    degree: 'Bachelors in Computer Science',
-    college: 'University of Example',
-    cgpa: '3.8',
-  },
-  {
-    id: 2,
-    degree: 'Masters in Data Science',
-    college: 'Tech Institute',
-    cgpa: '4.0',
-  },
-  {
-    id: 3,
-    degree: 'PhD in AI',
-    college: 'Advanced Studies College',
-    cgpa: '3.9',
-  },
-  {
-    id: 4,
-    degree: 'Associate Degree in Programming',
-    college: 'Community College',
-    cgpa: '3.5',
-  },
-  {
-    id: 5,
-    degree: 'Diploma in Software Engineering',
-    college: 'Engineering Institute',
-    cgpa: '3.7',
-  },
-  {
-    id: 6,
-    degree: 'Bachelors in Information Technology',
-    college: 'Global Tech University',
-    cgpa: '3.6',
-  },
-  {
-    id: 7,
-    degree: 'Masters in Cybersecurity',
-    college: 'Cyber Security Academy',
-    cgpa: '3.9',
-  },
-  {
-    id: 8,
-    degree: 'Certificate in Web Development',
-    college: 'Online Learning Platform',
-    cgpa: 'N/A',
-  },
-  {
-    id: 9,
-    degree: 'Bachelors in Electrical Engineering',
-    college: 'Engineering University',
-    cgpa: '3.7',
-  },
-  {
-    id: 10,
-    degree: 'Masters in Business Administration',
-    college: 'Business School',
-    cgpa: '3.8',
-  },
-];
+import { educationItems } from '@/data/portfolio';
 
 const EducationPage = () => {
   const [selectedEducationItemId, setSelectedEducationItemId] =
