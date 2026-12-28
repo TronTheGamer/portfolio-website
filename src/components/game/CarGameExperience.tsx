@@ -33,6 +33,7 @@ import {
   renderInterior,
   updatePlayerPhysics,
 } from '@/game/interior';
+import { GamepadTracker } from '@/game/gamepad';
 import GameHUD from './GameHUD';
 import ItemDetailModal from './ItemDetailModal';
 
@@ -65,6 +66,8 @@ export default function CarGameExperience() {
 
   const interiorRoomRef = useRef<InteriorRoom | null>(null);
   const playerRef = useRef<PlayerState | null>(null);
+  const gamepadTrackerRef = useRef<GamepadTracker>(new GamepadTracker());
+  const gamepadConnectedRef = useRef(false);
 
   const [hudCar, setHudCar] = useState<CarState>(carRef.current);
   const [activeZone, setActiveZone] = useState<ZoneDefinition | null>(null);
@@ -72,6 +75,7 @@ export default function CarGameExperience() {
   const [activePod, setActivePod] = useState<PodStand | null>(null);
   const [atExit, setAtExit] = useState(false);
   const [openPod, setOpenPod] = useState<PodStand | null>(null);
+  const [gamepadConnected, setGamepadConnected] = useState(false);
 
   const activeZoneRef = useRef<ZoneDefinition | null>(null);
   activeZoneRef.current = activeZone;
@@ -257,13 +261,47 @@ export default function CarGameExperience() {
       const dt = (now - lastTime) / 1000;
       lastTime = now;
 
+      const gp = gamepadTrackerRef.current.poll();
+      if (gp.connected !== gamepadConnectedRef.current) {
+        gamepadConnectedRef.current = gp.connected;
+        setGamepadConnected(gp.connected);
+      }
+
+      if (gp.actions.backPressed) {
+        if (openPodRef.current) {
+          setOpenPod(null);
+        } else if (interiorRoomRef.current) {
+          exitInterior();
+        }
+      } else if (gp.actions.confirmPressed && !openPodRef.current) {
+        if (interiorRoomRef.current) {
+          if (activePodRef.current) {
+            setOpenPod(activePodRef.current);
+          } else if (atExitRef.current) {
+            exitInterior();
+          }
+        } else if (activeZoneRef.current) {
+          enterZoneInterior(activeZoneRef.current);
+        }
+      } else if (gp.actions.resetPressed && !interiorRoomRef.current && !openPodRef.current) {
+        handleResetCar();
+      }
+
+      const mergedInput: InputState = {
+        up: inputRef.current.up || gp.input.up,
+        down: inputRef.current.down || gp.input.down,
+        left: inputRef.current.left || gp.input.left,
+        right: inputRef.current.right || gp.input.right,
+        boost: inputRef.current.boost || gp.input.boost,
+      };
+
       const room = interiorRoomRef.current;
       const player = playerRef.current;
 
       if (room && player) {
         const nextPlayer = openPodRef.current
           ? { ...player, speed: 0 }
-          : updatePlayerPhysics(player, inputRef.current, room, dt);
+          : updatePlayerPhysics(player, mergedInput, room, dt);
         playerRef.current = nextPlayer;
 
         const targetIso = worldToIso(nextPlayer.x, nextPlayer.y, 16);
@@ -301,7 +339,7 @@ export default function CarGameExperience() {
         const prevCar = carRef.current;
         const nextCar = updateCarPhysics(
           prevCar,
-          inputRef.current,
+          mergedInput,
           ALL_BUILDINGS,
           dt
         );
@@ -402,7 +440,7 @@ export default function CarGameExperience() {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [enterZoneInterior, exitInterior, handleResetCar]);
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#0f0c0b]">
@@ -415,6 +453,7 @@ export default function CarGameExperience() {
         interiorRoom={interiorRoom}
         activePod={activePod}
         atExit={atExit}
+        gamepadConnected={gamepadConnected}
         onEnterZone={enterZoneInterior}
         onExitInterior={exitInterior}
         onInspectPod={setOpenPod}

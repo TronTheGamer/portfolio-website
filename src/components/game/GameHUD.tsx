@@ -18,6 +18,7 @@ import {
   Zap,
   DoorOpen,
   Footprints,
+  Gamepad2,
 } from 'lucide-react';
 
 interface GameHUDProps {
@@ -27,6 +28,7 @@ interface GameHUDProps {
   interiorRoom: InteriorRoom | null;
   activePod: PodStand | null;
   atExit: boolean;
+  gamepadConnected?: boolean;
   onEnterZone: (zone: ZoneDefinition) => void;
   onExitInterior: () => void;
   onInspectPod: (pod: PodStand) => void;
@@ -42,6 +44,7 @@ export default function GameHUD({
   interiorRoom,
   activePod,
   atExit,
+  gamepadConnected = false,
   onEnterZone,
   onExitInterior,
   onInspectPod,
@@ -105,6 +108,11 @@ export default function GameHUD({
                 <span>Exit</span>
               </>
             )}
+            <span className="text-white/25">|</span>
+            <span className={`inline-flex items-center gap-1 ${gamepadConnected ? 'text-emerald-400 font-medium' : 'text-gray-400'}`}>
+              <Gamepad2 className="w-3.5 h-3.5" />
+              {gamepadConnected ? 'Controller Ready (RT/LT • Stick • A/B)' : 'Controller Supported'}
+            </span>
           </div>
         </div>
 
