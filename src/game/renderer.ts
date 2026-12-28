@@ -1,10 +1,14 @@
 import {
+  Bridge,
   BuildingBox,
   CarState,
+  ParkArea,
+  ParkTree,
   Particle,
   RoadSegment,
   SkidMark,
   StreetLight,
+  WaterCanal,
   ZoneDefinition,
   worldToIso,
 } from './types';
@@ -21,6 +25,9 @@ export interface RenderContext {
   roads: RoadSegment[];
   buildings: BuildingBox[];
   streetLights: StreetLight[];
+  parks: ParkArea[];
+  canals: WaterCanal[];
+  bridges: Bridge[];
   activeZone: ZoneDefinition | null;
   particles: Particle[];
   skidMarks: SkidMark[];
@@ -47,6 +54,9 @@ export function renderWorld(rc: RenderContext) {
     roads,
     buildings,
     streetLights,
+    parks,
+    canals,
+    bridges,
     activeZone,
     particles,
     skidMarks,
@@ -63,17 +73,32 @@ export function renderWorld(rc: RenderContext) {
   // 2. Subtle Isometric Ground Grid
   drawGroundGrid(ctx);
 
-  // 3. Asphalt Roads & Neon Lane Markings
+  // 3. Procedural Parks & Gardens (ground turf & walkways)
+  for (const park of parks) {
+    drawParkArea(ctx, park);
+  }
+
+  // 4. Asphalt Roads & Neon Lane Markings
   for (const road of roads) {
     drawIsoRoad(ctx, road);
   }
 
-  // 4. Street Light Ground Pools (before car & buildings)
+  // 5. Scenic Neon Water Canal (drawn over ground/parks, under bridges)
+  for (const canal of canals) {
+    drawWaterCanal(ctx, canal, time);
+  }
+
+  // 6. 2.5D Bridges over the Canal
+  for (const bridge of bridges) {
+    drawBridge(ctx, bridge);
+  }
+
+  // 7. Street Light Ground Pools (before car & buildings)
   for (const light of streetLights) {
     drawStreetLightPool(ctx, light, cameraX, cameraY, width, height, time);
   }
 
-  // 5. Skid Marks
+  // 8. Skid Marks
   for (const skid of skidMarks) {
     const p1 = worldToIso(skid.x1, skid.y1);
     const p2 = worldToIso(skid.x2, skid.y2);
@@ -85,23 +110,31 @@ export function renderWorld(rc: RenderContext) {
     ctx.stroke();
   }
 
-  // 6. Glowing Parking Pads
+  // 9. Glowing Parking Pads
   for (const zone of zones) {
     const isActive = activeZone?.id === zone.id;
     drawParkingPad(ctx, zone, isActive, time);
   }
 
-  // 7. Depth-sort 2.5D Buildings + Street Light Poles + Car by isometric depth (x + y)
+  // 10. Depth-sort 2.5D Buildings + Trees + Street Light Poles + F1 Car
   type Drawable =
     | { kind: 'building'; depth: number; building: BuildingBox }
+    | { kind: 'tree'; depth: number; tree: ParkTree }
     | { kind: 'light'; depth: number; light: StreetLight }
     | { kind: 'car'; depth: number };
+
+  const allTrees = parks.flatMap((p) => p.trees);
 
   const drawables: Drawable[] = [
     ...buildings.map((b) => ({
       kind: 'building' as const,
       depth: b.x + b.width * 0.5 + (b.y + b.depth * 0.5),
       building: b,
+    })),
+    ...allTrees.map((tree) => ({
+      kind: 'tree' as const,
+      depth: tree.x + tree.y,
+      tree,
     })),
     ...streetLights.map((l) => ({
       kind: 'light' as const,
@@ -119,6 +152,8 @@ export function renderWorld(rc: RenderContext) {
   for (const item of drawables) {
     if (item.kind === 'building') {
       drawIsoBuilding(ctx, item.building, time);
+    } else if (item.kind === 'tree') {
+      drawParkTree(ctx, item.tree, cameraX, cameraY, width, height);
     } else if (item.kind === 'light') {
       drawStreetLightPole(ctx, item.light, cameraX, cameraY, width, height);
     } else {
@@ -395,6 +430,219 @@ function drawGroundGrid(ctx: CanvasRenderingContext2D) {
   ctx.lineTo(c4.x, c4.y);
   ctx.closePath();
   ctx.stroke();
+}
+
+function drawParkArea(ctx: CanvasRenderingContext2D, park: ParkArea) {
+  const { x, y, width: w, depth: d } = park;
+  const p1 = worldToIso(x, y);
+  const p2 = worldToIso(x + w, y);
+  const p3 = worldToIso(x + w, y + d);
+  const p4 = worldToIso(x, y + d);
+
+  // Lush dark-emerald cyber turf
+  ctx.fillStyle = '#0d1f17';
+  ctx.strokeStyle = hexToRgba(park.accentColor, 0.4);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p3.x, p3.y);
+  ctx.lineTo(p4.x, p4.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Garden stone cross-walkways
+  ctx.strokeStyle = 'rgba(214, 211, 209, 0.14)';
+  ctx.lineWidth = 10;
+  const h1 = worldToIso(x + 12, y + d * 0.5);
+  const h2 = worldToIso(x + w - 12, y + d * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(h1.x, h1.y);
+  ctx.lineTo(h2.x, h2.y);
+  ctx.stroke();
+
+  const v1 = worldToIso(x + w * 0.5, y + 12);
+  const v2 = worldToIso(x + w * 0.5, y + d - 12);
+  ctx.beginPath();
+  ctx.moveTo(v1.x, v1.y);
+  ctx.lineTo(v2.x, v2.y);
+  ctx.stroke();
+
+  // Decorative glowing pond in Grand Park
+  if (park.hasPond) {
+    const pondC = worldToIso(x + w * 0.3, y + d * 0.32);
+    ctx.save();
+    ctx.translate(pondC.x, pondC.y);
+    ctx.scale(1.414, 0.707);
+    ctx.fillStyle = '#0a2b3d';
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawWaterCanal(
+  ctx: CanvasRenderingContext2D,
+  canal: WaterCanal,
+  time: number
+) {
+  const { x, y, width: w, depth: d } = canal;
+  const p1 = worldToIso(x, y);
+  const p2 = worldToIso(x + w, y);
+  const p3 = worldToIso(x + w, y + d);
+  const p4 = worldToIso(x, y + d);
+
+  // Deep canal water
+  ctx.fillStyle = '#092230';
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p3.x, p3.y);
+  ctx.lineTo(p4.x, p4.y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Glowing cyan canal banks
+  ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Animated shimmering water ripples
+  ctx.save();
+  ctx.strokeStyle = 'rgba(103, 232, 249, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([22, 28]);
+  ctx.lineDashOffset = -time * 28;
+  for (let offset = 18; offset < d - 12; offset += 22) {
+    const a = worldToIso(x + 12, y + offset);
+    const b = worldToIso(x + w - 12, y + offset);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBridge(ctx: CanvasRenderingContext2D, bridge: Bridge) {
+  const { x, y, width: w, depth: d, accentColor } = bridge;
+  const zDeck = 7;
+
+  // Under-bridge shadow on water
+  const s1 = worldToIso(x, y, 0);
+  const s2 = worldToIso(x + w, y, 0);
+  const s3 = worldToIso(x + w, y + d, 0);
+  const s4 = worldToIso(x, y + d, 0);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.beginPath();
+  ctx.moveTo(s1.x + 6, s1.y + 4);
+  ctx.lineTo(s2.x + 6, s2.y + 4);
+  ctx.lineTo(s3.x + 6, s3.y + 4);
+  ctx.lineTo(s4.x + 6, s4.y + 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Raised bridge deck
+  const d1 = worldToIso(x, y, zDeck);
+  const d2 = worldToIso(x + w, y, zDeck);
+  const d3 = worldToIso(x + w, y + d, zDeck);
+  const d4 = worldToIso(x, y + d, zDeck);
+
+  ctx.fillStyle = '#272322';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(d1.x, d1.y);
+  ctx.lineTo(d2.x, d2.y);
+  ctx.lineTo(d3.x, d3.y);
+  ctx.lineTo(d4.x, d4.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing neon bridge parapets / handrails along left & right edges
+  const rTop = 18;
+  const drawRail = (rx1: number, ry1: number, rx2: number, ry2: number) => {
+    const b1 = worldToIso(rx1, ry1, zDeck);
+    const b2 = worldToIso(rx2, ry2, zDeck);
+    const t1 = worldToIso(rx1, ry1, rTop);
+    const t2 = worldToIso(rx2, ry2, rTop);
+
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(t1.x, t1.y);
+    ctx.lineTo(t2.x, t2.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(b1.x, b1.y);
+    ctx.lineTo(t1.x, t1.y);
+    ctx.moveTo(b2.x, b2.y);
+    ctx.lineTo(t2.x, t2.y);
+    ctx.stroke();
+  };
+
+  drawRail(x + 2, y, x + 2, y + d);
+  drawRail(x + w - 2, y, x + w - 2, y + d);
+}
+
+function drawParkTree(
+  ctx: CanvasRenderingContext2D,
+  tree: ParkTree,
+  cameraX: number,
+  cameraY: number,
+  width: number,
+  height: number
+) {
+  const base = worldToIso(tree.x, tree.y, 0);
+  if (!isIsoVisible(base.x, base.y, cameraX, cameraY, width, height, 120)) {
+    return;
+  }
+
+  // Tree shadow
+  ctx.save();
+  ctx.translate(base.x + 6, base.y + 3);
+  ctx.scale(1.414, 0.707);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.beginPath();
+  ctx.arc(0, 0, tree.radius * 0.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Trunk
+  const trunkTop = worldToIso(tree.x, tree.y, tree.height * 0.45);
+  ctx.strokeStyle = '#452b1f';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(base.x, base.y);
+  ctx.lineTo(trunkTop.x, trunkTop.y);
+  ctx.stroke();
+
+  // Layered 2.5D canopy
+  const mid = worldToIso(tree.x, tree.y, tree.height * 0.65);
+  const top = worldToIso(tree.x, tree.y, tree.height * 0.95);
+
+  ctx.fillStyle = tree.canopyColor;
+  ctx.strokeStyle = hexToRgba(tree.accentColor, 0.55);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(mid.x, mid.y, tree.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#059669';
+  ctx.beginPath();
+  ctx.arc(top.x, top.y, tree.radius * 0.68, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawIsoRoad(ctx: CanvasRenderingContext2D, road: RoadSegment) {

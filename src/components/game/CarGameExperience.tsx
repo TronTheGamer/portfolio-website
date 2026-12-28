@@ -12,7 +12,10 @@ import {
 } from '@/game/types';
 import {
   ALL_BUILDINGS,
+  BRIDGES,
+  CANALS,
   CAR_SPAWN,
+  PARKS,
   ROADS,
   STREET_LIGHTS,
   ZONES,
@@ -380,6 +383,9 @@ export default function CarGameExperience() {
           roads: ROADS,
           buildings: ALL_BUILDINGS,
           streetLights: STREET_LIGHTS,
+          parks: PARKS,
+          canals: CANALS,
+          bridges: BRIDGES,
           activeZone: nearest,
           particles: particlesRef.current,
           skidMarks: skidMarksRef.current,

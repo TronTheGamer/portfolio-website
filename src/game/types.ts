@@ -71,6 +71,43 @@ export interface StreetLight {
   phase: number;
 }
 
+export interface ParkTree {
+  x: number;
+  y: number;
+  radius: number;
+  height: number;
+  canopyColor: string;
+  accentColor: string;
+}
+
+export interface ParkArea {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  accentColor: string;
+  trees: ParkTree[];
+  hasPond?: boolean;
+}
+
+export interface WaterCanal {
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+}
+
+export interface Bridge {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  orientation: 'horizontal' | 'vertical';
+  accentColor: string;
+}
+
 export interface Particle {
   x: number;
   y: number;
